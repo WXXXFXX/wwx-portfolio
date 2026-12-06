@@ -95,13 +95,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
         sraf = 0;
         const vh = window.innerHeight;
 
-        // hero 主视觉：整页最顶部 60vh 的滚动行程内，从满屏收成圆角卡片
-        const hero = document.querySelector('[data-scrub-hero]') as HTMLElement | null;
-        if (hero) {
-          const hp = Math.min(1, Math.max(0, window.scrollY / (vh * 0.6)));
-          hero.style.setProperty('--p', hp.toFixed(4));
-        }
-
         // 作品卡 / 章节：进入视口的过程映射 0→1，可逆
         document.querySelectorAll('[data-scrub]').forEach((el) => {
           const node = el as HTMLElement;
@@ -119,7 +112,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
 
       if (scrubReduced) {
         // 减弱动效：直接落到终态，不做位移
-        document.querySelectorAll('[data-scrub], [data-scrub-hero]').forEach((el) => {
+        document.querySelectorAll('[data-scrub]').forEach((el) => {
           (el as HTMLElement).style.setProperty('--p', '1');
         });
       } else {

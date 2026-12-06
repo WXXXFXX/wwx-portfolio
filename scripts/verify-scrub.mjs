@@ -1,4 +1,4 @@
-// 验证苹果式滚动驱动（scrubbed）动效：可逆、圆角随滚动生长
+// 验证苹果式滚动驱动（scrubbed）动效：可逆 + hero 圆角恒定
 import puppeteer from 'puppeteer-core';
 import { mkdirSync } from 'node:fs';
 
@@ -14,54 +14,62 @@ const b = await puppeteer.launch({
 const p = await b.newPage();
 await p.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
 await p.goto(BASE, { waitUntil: 'networkidle2' });
-await new Promise(r => setTimeout(r, 1200));
+await new Promise((r) => setTimeout(r, 1200));
 
-const probe = async () => p.evaluate(() => {
-  const h = document.querySelector('[data-scrub-hero]');
-  const cs = getComputedStyle(h);
-  const card = document.querySelector('[data-scrub]');
-  return {
-    p: h.style.getPropertyValue('--p') || '(unset)',
-    radius: cs.borderRadius,
-    transform: cs.transform,
-    cardP: card ? (card.style.getPropertyValue('--p') || '(unset)') : 'n/a',
-  };
-});
+const probe = async () =>
+  p.evaluate(() => {
+    const h = document.querySelector('.hero__visual');
+    const cs = getComputedStyle(h);
+    const r = h.getBoundingClientRect();
+    const card = document.querySelector('[data-scrub]');
+    return {
+      heroRadius: cs.borderRadius,
+      heroTransform: cs.transform,
+      heroLeft: +r.left.toFixed(1),
+      heroRight: +r.right.toFixed(1),
+      heroWidth: Math.round(r.width),
+      vw: innerWidth,
+      cardP: card ? card.style.getPropertyValue('--p') || '(unset)' : 'n/a',
+      cardTransform: card ? getComputedStyle(card).transform : 'n/a',
+    };
+  });
 
 console.log('=== 顶端 scrollY=0 ===');
-console.log(JSON.stringify(await probe()));
+const top = await probe();
+console.log(JSON.stringify(top));
 await p.screenshot({ path: `${OUT}/10-hero-top.png` });
 
-console.log('=== 滚到 60vh（--p 应为 1）===');
+console.log('=== 滚到 60vh ===');
 await p.evaluate(() => window.scrollTo(0, window.innerHeight * 0.6));
-await new Promise(r => setTimeout(r, 400));
+await new Promise((r) => setTimeout(r, 400));
 console.log(JSON.stringify(await probe()));
-await p.screenshot({ path: `${OUT}/11-hero-scrubbed.png` });
 
-console.log('=== 滚回顶端（关键：必须倒放回 0）===');
+console.log('=== 滚回顶端（关键：作品卡必须倒放回 0）===');
 await p.evaluate(() => window.scrollTo(0, 0));
-await new Promise(r => setTimeout(r, 400));
+await new Promise((r) => setTimeout(r, 400));
 const back = await probe();
 console.log(JSON.stringify(back));
-console.log(back.p === '0.0000' ? 'PASS 可逆' : `FAIL 未倒放，--p=${back.p}`);
 
-console.log('=== 作品卡进入视口 ===');
+console.log('=== 作品卡进入视口（--p 应为 1）===');
 await p.evaluate(() => document.querySelector('#works').scrollIntoView());
-await new Promise(r => setTimeout(r, 600));
-console.log(JSON.stringify(await probe()));
+await new Promise((r) => setTimeout(r, 600));
+const works = await probe();
+console.log(JSON.stringify(works));
 await p.screenshot({ path: `${OUT}/12-works-scrub.png` });
 
-console.log('=== 触屏：无 hover，雪碧图应跳过 ===');
-const m = await b.newPage();
-await m.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-await m.goto(BASE, { waitUntil: 'networkidle2' });
-await new Promise(r => setTimeout(r, 1000));
-await m.evaluate(() => window.scrollTo(0, window.innerHeight * 0.6));
-await new Promise(r => setTimeout(r, 400));
-console.log(JSON.stringify(await m.evaluate(() => {
-  const h = document.querySelector('[data-scrub-hero]');
-  return { p: h.style.getPropertyValue('--p'), radius: getComputedStyle(h).borderRadius };
-})));
-await m.screenshot({ path: `${OUT}/13-mobile-scrub.png` });
+// 断言
+const results = [];
+const radiusOk = top.heroRadius === back.heroRadius && top.heroRadius !== '0px';
+results.push([radiusOk, `hero 圆角恒定 ${top.heroRadius}（顶端与滚动后一致，非 0）`]);
+const insetOk = top.heroLeft > 0 && top.heroRight < top.vw;
+results.push([insetOk, `hero 卡片落在版心内 left=${top.heroLeft} right=${top.heroRight} vw=${top.vw}`]);
+const noScale = top.heroTransform === 'none' && back.heroTransform === 'none';
+results.push([noScale, 'hero 无缩放（卡片静态，一个元素只做一件事）']);
+const cardReversible = back.cardP === '0.0000' && works.cardP === '1.0000';
+results.push([cardReversible, `作品卡可逆：顶端 ${back.cardP} → 作品区 ${works.cardP}`]);
+
+console.log('\n=== 结果 ===');
+for (const [ok, msg] of results) console.log(ok ? `PASS ${msg}` : `FAIL ${msg}`);
 
 await b.close();
+process.exit(results.every(([ok]) => ok) ? 0 : 1);
