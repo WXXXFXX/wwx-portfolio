@@ -1,7 +1,7 @@
 ---
 /**
- * WX 字母底纹 —— 铺满父容器（作品区），用网格方块拼出 WX
- * 位于内容之下，只在卡片之间的空白处透出
+ * WX 字母底纹 —— 固定在视口上，滚动时不动
+ * 位于内容之下（section 的层叠上下文内，z-index: 0），内容从它上面滚过
  */
 ---
 
@@ -9,7 +9,8 @@
 
 <style>
   .wx-canvas {
-    position: absolute;
+    /* fixed：包含块是视口，不随页面滚动。section 的 overflow:hidden 不会裁它。 */
+    position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
@@ -59,8 +60,8 @@
       octx.textBaseline = 'middle';
       octx.font = `500 ${fs}px "Instrument Sans", "Helvetica Neue", Arial, sans-serif`;
       octx.letterSpacing = '-0.045em';
-      // 居中在容器上部 1/3 处（那里空白最多）
-      octx.fillText('WX', W / 2, H * 0.18);
+      // 固定在视口后必须居中：放在顶部会一直压住标题区
+      octx.fillText('WX', W / 2, H * 0.5);
 
       const data = octx.getImageData(0, 0, W, H).data;
       const inside = (x: number, y: number) => {
@@ -78,12 +79,10 @@
     };
 
     const resize = () => {
-      const host = canvas.parentElement;
-      if (!host) return;
-      const rect = host.getBoundingClientRect();
+      // fixed 定位：画布尺寸跟视口走，不再跟父容器
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = Math.round(rect.width);
-      H = Math.round(rect.height);
+      W = window.innerWidth;
+      H = window.innerHeight;
       if (W === 0 || H === 0) return;
 
       canvas.width = Math.floor(W * dpr);

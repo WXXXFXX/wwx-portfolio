@@ -11,12 +11,15 @@ import { works, aeWorks, tc } from '../data/works';
 
 <BaseLayout title="WWX —— 剪辑 / 后期" preloadHeroPoster>  <Nav />
 
+  <!-- WX 底纹：放在 main 之外、z-index: 0，才真正位于所有内容之后。
+       若挂在 section 里（z-index: 1），它会和 hero / footer 平级并盖在其上。 -->
+  <WxWatermark />
+
   <main id="main">
     <Hero />
 
     <!-- ================= 作品 ================= -->
     <section class="section section--works works" id="works">
-      <WxWatermark />
       <div class="wrap">
         <div class="chapter">
           <div class="chapter__kicker">
