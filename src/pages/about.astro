@@ -83,8 +83,10 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
             <p class="micro">联系 / CONTACT</p>
             <ul class="about__contact">
               <li><a href="mailto:2284903306@qq.com">2284903306@qq.com</a></li>
-              <li><a href="#" rel="noopener">Bilibili ↗</a></li>
-              <li><a href="#" rel="noopener">小红书 ↗</a></li>
+              <!-- 社交主页地址待补：原本是 href="#" 死链，点了只会跳回页面顶部。
+                   改成不可点的占位，拿到真实地址后换回 <a href="..."> 即可。 -->
+              <li><span class="about__contact-todo" aria-disabled="true">Bilibili</span></li>
+              <li><span class="about__contact-todo" aria-disabled="true">小红书</span></li>
             </ul>
           </div>
         </aside>
@@ -158,7 +160,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
   .about__sub {
     margin-block-start: clamp(1rem, 2vh, 1.5rem);
     font-size: clamp(0.9375rem, 1.4vw, 1.25rem);
-    color: var(--faint);
+    color: var(--muted);
     letter-spacing: 0.08em;
     font-weight: 400;
     max-width: 48ch;
@@ -225,7 +227,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
 
   .about__stat-u {
     font-size: 0.625rem;
-    color: var(--faint);
+    color: var(--muted);
     margin-inline-start: 0.2em;
   }
 
@@ -254,6 +256,12 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     transition: color var(--dur-1) ease;
   }
   .about__contact a:hover { color: var(--blue); }
+
+  /* 社交主页地址待补：不可点，比正文淡一档，避免访客点了没反应 */
+  .about__contact-todo {
+    color: var(--faint);
+    cursor: default;
+  }
 
   /* 时间线 */
   .timeline { margin-block-start: clamp(4rem, 9vh, 7rem); }

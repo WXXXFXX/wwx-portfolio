@@ -63,12 +63,15 @@ ul, ol { list-style: none; }
   position: relative;
   z-index: 1;
   overflow: hidden;
-  scroll-margin-top: clamp(4rem, 7vh, 5.5rem);
+  /* 锚点跳转的落点必须低于导航：原值 clamp(4rem, 7vh, 5.5rem) 在 1440×900 下是 63px，
+     小于导航实测 75px，点「作品」跳过去章节眉标会被遮住一截。 */
+  scroll-margin-top: calc(var(--nav-h) + 1rem);
 }
 
-/* 节奏：三种不同的上下留白，避免"每段都一样" */
-.section--works  { padding-block: calc(var(--nav-h) + clamp(3rem, 6vh, 5rem)) clamp(5rem, 11vh, 8rem); }
-.section--motion { padding-block: calc(var(--nav-h) + clamp(2.5rem, 5vh, 4rem)) clamp(3rem, 6vh, 4.5rem); }
+/* 节奏：三种不同的上下留白，避免"每段都一样"。
+   作品区末卡到包装区标题的空白原约 180px 偏松，收紧到约 130px。 */
+.section--works  { padding-block: calc(var(--nav-h) + clamp(3rem, 6vh, 5rem)) clamp(2rem, 4.5vh, 3.5rem); }
+.section--motion { padding-block: calc(var(--nav-h) + clamp(1rem, 2vh, 1.75rem)) clamp(3rem, 6vh, 4.5rem); }
 .section--tools  { padding-block: calc(var(--nav-h) + clamp(2rem, 4vh, 3rem)) clamp(4rem, 9vh, 7rem); }
 
 /* 窄屏首屏已经撑满，作品区再顶 72px 导航高度会留出一片空洞 */
@@ -127,7 +130,7 @@ ul, ol { list-style: none; }
   display: block;
   position: relative;
   margin-bottom: clamp(2rem, 4vw, 3.5rem);
-  scroll-margin-top: clamp(4rem, 7vh, 5.5rem);
+  scroll-margin-top: calc(var(--nav-h) + 1rem);
 }
 
 .chapter__kicker {
@@ -392,6 +395,36 @@ a:not([class]):active,
   /* 触屏按钮按下反馈更明显 */
   .hero__play:active,
   .back:active { transform: scale(0.94); }
+
+  /* ---------- 触摸目标 ≥ 44px ----------
+     实测移动端：导航链接 30px 高、返回 41px、重试 41px、ALL WORKS 39px、
+     about 页联系方式 19px。手指点不准，误触相邻项。 */
+  .nav__link,
+  .nav__mark,
+  .back,
+  .pager__index,
+  .player__retry,
+  .hero__play,
+  .hero__scroll,
+  .about__contact a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* 导航链接宽度也不够：实测 30 / 37px，横向同样容易误触 */
+  .nav__link {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  /* 面包屑不能撑高（会顶开标题区），用伪元素扩大点击区而不改视觉尺寸 */
+  .crumb__link { position: relative; }
+  .crumb__link::after {
+    content: '';
+    position: absolute;
+    inset: -12px -10px;
+  }
 }
 
 /* ---------- 光标形态 ---------- */

@@ -307,20 +307,22 @@ import { works, aeWorks, tc } from '../data/works';
       grid-column: 10 / 13;
       margin-block-start: clamp(5rem, 14vw, 13rem);
     }
-    /* #3 全出血 */
+    /* #3 接近全宽。给 10 列（原 1/-1 全宽）：全宽时卡片高 824px，
+       超过视口可用高度 819px，说明文字被挤到屏幕底边。 */
     .works__grid :global(.work:nth-child(3)) {
-      grid-column: 1 / -1;
+      grid-column: 2 / 12;
       margin-block-start: clamp(2rem, 5vw, 4rem);
     }
-    /* #4 小，偏左 */
-    .works__grid :global(.work:nth-child(4)) { grid-column: 1 / 5; }
+    /* #4 小，偏左。给 5 列（原 4 列）：右侧 #5 占 7 列且更高，
+       4 列时左下会留出约 430px 高的空洞，水印在空洞里成了视觉主体。 */
+    .works__grid :global(.work:nth-child(4)) { grid-column: 1 / 6; }
     /* #5 中，偏右 */
     .works__grid :global(.work:nth-child(5)) {
       grid-column: 6 / 13;
       margin-block-start: clamp(3rem, 7vw, 6rem);
     }
-    /* #6 大 */
-    .works__grid :global(.work:nth-child(6)) { grid-column: 2 / 12; }
+    /* #6 中大。8 列：与 #3（10 列）拉开差距，避免两处同宽重复 */
+    .works__grid :global(.work:nth-child(6)) { grid-column: 3 / 11; }
     /* #7 中，居中偏左 */
     .works__grid :global(.work:nth-child(7)) {
       grid-column: 4 / 11;
@@ -343,7 +345,8 @@ import { works, aeWorks, tc } from '../data/works';
     position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: var(--r-frame);
+    /* 小组件档：AE 卡只有约 300px 宽，用 18px 圆角会显得圆滚滚像图标 */
+    border-radius: var(--r-chip);
     background: var(--screen);
   }
 

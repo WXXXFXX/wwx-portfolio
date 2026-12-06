@@ -51,7 +51,6 @@ const mediaLabel = 'MASTER · 720p · H.264';
       <!-- 标题区 -->
       <header class="head">
         <div class="head__left">
-          <p class="head__idx mono">#{work.index}</p>
           <h1 class="head__title cjk-display">{work.title}</h1>
           <p class="head__en display">{work.titleEn}</p>
         </div>
@@ -190,7 +189,7 @@ const mediaLabel = 'MASTER · 720p · H.264';
   .back__en {
     font-size: 0.5625rem;
     letter-spacing: 0.08em;
-    color: var(--faint);
+    color: var(--muted);
   }
 
   @media (max-width: 560px) {
@@ -211,7 +210,8 @@ const mediaLabel = 'MASTER · 720p · H.264';
     transition: color var(--dur-1) ease;
   }
   .crumb__link:hover { color: var(--blue); }
-  .crumb__sep, .crumb__cur { font-size: var(--t-micro); color: var(--faint); letter-spacing: 0.08em; }
+  .crumb__sep { font-size: var(--t-micro); color: var(--faint); letter-spacing: 0.08em; }
+  .crumb__cur { font-size: var(--t-micro); color: var(--muted); letter-spacing: 0.08em; }
 
   /* 标题 */
   .head {
@@ -225,24 +225,19 @@ const mediaLabel = 'MASTER · 720p · H.264';
     .head { grid-template-columns: 1.35fr 1fr; align-items: end; }
   }
 
-  .head__idx {
-    font-size: var(--t-micro);
-    color: var(--blue);
-    letter-spacing: 0.08em;
-    margin-block-end: 0.75rem;
-  }
-
   .head__title {
     font-size: var(--t-h1);
     line-height: 1.1;
     letter-spacing: 0.08em;
   }
 
+  /* 英文名当副标题标签，不当第二个标题：
+     原先 24–36px 的浅灰大字紧贴中文标题，读起来像没加载完的占位符。 */
   .head__en {
-    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
-    color: var(--faint);
-    letter-spacing: 0.08em;
-    margin-block-start: 0.5rem;
+    font-size: clamp(0.9375rem, 1.2vw, 1.125rem);
+    color: var(--muted);
+    letter-spacing: 0.14em;
+    margin-block-start: 0.75rem;
     font-weight: 400;
   }
 
@@ -257,7 +252,7 @@ const mediaLabel = 'MASTER · 720p · H.264';
     margin-block-start: 0.75rem;
     font-size: var(--t-meta);
     line-height: 1.65;
-    color: var(--faint);
+    color: var(--body);
     max-width: 46ch;
   }
 
@@ -266,10 +261,20 @@ const mediaLabel = 'MASTER · 720p · H.264';
 
   .player__frame {
     position: relative;
+    /* 高度按视口倒推：满宽时播放器高 729px，加上标题区超出首屏，
+       访客点进来看不到进度条和控件。预留量是标题区 + 标注的实测占用。
+       1440×900 → 974×548；1024×768 → 740×416；移动端宽度不受影响。 */
+    width: min(100%, calc((100vh - 22rem) * 16 / 9));
+    margin-inline: auto;
     aspect-ratio: 16 / 9;
     overflow: hidden;
     background: var(--screen);
     border-radius: var(--r-stage);
+  }
+
+  /* 标题区的 padding 与字号随视口高增长，高视口要留更多 */
+  @media (min-height: 1000px) {
+    .player__frame { width: min(100%, calc((100vh - 26rem) * 16 / 9)); }
   }
 
   .player__video {
@@ -327,16 +332,20 @@ const mediaLabel = 'MASTER · 720p · H.264';
     pointer-events: none;
   }
 
-  /* loading / buffering：转圈 */
+  /* loading / buffering：转圈
+     必须带深色底盘：裸白环压在浅色海报上完全不可见，实测点击播放 2.5s 后
+     画面看起来跟没点过一样。 */
   .player__spinner {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 40px;
-    height: 40px;
-    margin: -20px 0 0 -20px;
+    width: 48px;
+    height: 48px;
+    margin: -24px 0 0 -24px;
     border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.18);
+    background: rgba(13, 20, 36, 0.62);
+    backdrop-filter: blur(8px);
+    border: 2px solid rgba(255, 255, 255, 0.24);
     border-top-color: #fff;
     opacity: 0;
     pointer-events: none;
@@ -422,7 +431,7 @@ const mediaLabel = 'MASTER · 720p · H.264';
     margin-block-start: 0.75rem;
     font-size: var(--t-micro);
     letter-spacing: 0.08em;
-    color: var(--faint);
+    color: var(--muted);
   }
 
   /* 元数据 */
@@ -447,7 +456,7 @@ const mediaLabel = 'MASTER · 720p · H.264';
     margin-block-start: 0.4rem;
     font-size: 0.625rem;
     letter-spacing: 0.08em;
-    color: var(--faint);
+    color: var(--muted);
   }
 
   /* 正文 */
@@ -475,7 +484,7 @@ const mediaLabel = 'MASTER · 720p · H.264';
   .prose__p--en {
     font-size: 0.875rem;
     line-height: 1.75;
-    color: var(--faint);
+    color: var(--body);
   }
 
   .prose__col--en {
@@ -559,6 +568,9 @@ const mediaLabel = 'MASTER · 720p · H.264';
     let started = false;
     let upgraded = false;
     let upgradeTimer = 0;
+    let spinnerTimer = 0;   // 转圈防抖：短于 200ms 的等待不显示
+    let hdBlob = '';        // 预取完成的 1080p blob URL
+    let hdFetching = false;
 
     const setState = (s: string) => { frame.dataset.state = s; };
 
@@ -568,7 +580,10 @@ const mediaLabel = 'MASTER · 720p · H.264';
     const swapTo = (src: string) => {
       const at = video.currentTime;
       const wasPlaying = !video.paused;
-      setState('loading');
+      // 换源不立刻转圈：blob 在内存里，实测切换只需 ~60ms，
+      // 立刻显示会让转圈闪一下。超过 200ms 还没播起来才算真的在等。
+      window.clearTimeout(spinnerTimer);
+      spinnerTimer = window.setTimeout(() => setState('loading'), 200);
 
       const onMeta = () => {
         if (at > 0) video.currentTime = at;
@@ -590,10 +605,22 @@ const mediaLabel = 'MASTER · 720p · H.264';
     };
 
     const tryUpgrade = () => {
-      if (upgraded || !hasHd || !canUpgrade()) return;
+      if (upgraded || !hasHd || !hdBlob) return;
       upgraded = true;
-      swapTo(hd);
+      swapTo(hdBlob);
       setLabel('MASTER · 1080p · H.264');
+    };
+
+    // 1080p 先整段预取成 blob，再切源。
+    // 直接换 src 会触发 waiting 事件 → 画面卡住转圈（实测点击后 2.5s 正卡在这里）。
+    // blob 在内存里，换源时不需要等网络，切换几乎无感。
+    const prefetchHd = () => {
+      if (hdBlob || hdFetching || !hasHd || !canUpgrade()) return;
+      hdFetching = true;
+      fetch(hd)
+        .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+        .then((b) => { hdBlob = URL.createObjectURL(b); tryUpgrade(); })
+        .catch(() => { /* 预取失败就停在 720p，标签保持诚实 */ });
     };
 
     const startPlayback = () => {
@@ -611,26 +638,32 @@ const mediaLabel = 'MASTER · 720p · H.264';
           // 自动播放被拦：留控件让用户手动点
           setState('paused');
         });
-        // 起播顺畅 2.5 秒后再升级，避免和首帧缓冲抢带宽
-        if (hasHd) upgradeTimer = window.setTimeout(tryUpgrade, 2500);
+        // 起播顺畅 2.5 秒后再预取 1080p，避免和首帧缓冲抢带宽
+        if (hasHd) upgradeTimer = window.setTimeout(prefetchHd, 2500);
       }, { once: true });
     };
 
     const reset = () => {
       window.clearTimeout(upgradeTimer);
+      window.clearTimeout(spinnerTimer);
       started = false;
       upgraded = false;
+      hdFetching = false;
+      if (hdBlob) { URL.revokeObjectURL(hdBlob); hdBlob = ''; }
       video.removeAttribute('src');
       video.load();
       setLabel('MASTER · 720p · H.264');
       setState('idle');
     };
 
-    // 缓冲中显示 spinner
+    // 缓冲中显示 spinner（防抖 200ms，避免瞬时卡顿导致转圈闪烁）
     video.addEventListener('waiting', () => {
-      if (started) setState('buffering');
+      if (!started) return;
+      window.clearTimeout(spinnerTimer);
+      spinnerTimer = window.setTimeout(() => setState('buffering'), 200);
     });
     video.addEventListener('playing', () => {
+      window.clearTimeout(spinnerTimer);
       if (started) setState('playing');
     });
 
