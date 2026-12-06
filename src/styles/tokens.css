@@ -46,7 +46,10 @@
   --f-cjk: "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC",
           "Microsoft YaHei", system-ui, sans-serif;
 
-  /* --- 字号 --- */
+  /* --- 字号 ---
+     下限 12px 是硬规则：9–11px 在 0.08em 宽字距下会散成点，读不出词。
+     之前有 8 处组件用 0.5625rem / 0.625rem / 0.6875rem 绕过这条下限，
+     现已全部收回到 --t-micro。 */
   --t-hero: clamp(2.5rem, 5.6vw, 5.5rem);
   --t-h1: clamp(2rem, 4.2vw, 3.75rem);
   --t-h2: clamp(1.5rem, 2.6vw, 2.25rem);
@@ -54,7 +57,7 @@
   --t-lead: clamp(1.0625rem, 1.2vw, 1.3125rem);
   --t-body: 1rem;
   --t-meta: 0.875rem;
-  --t-micro: 0.75rem;      /* 12px，11px 在宽字距下会散成点 */
+  --t-micro: 0.75rem;      /* 12px，全站小字下限 */
 
   /* --- 行高 --- */
   --lh-tight: 1.04;
@@ -77,16 +80,13 @@
   --gutter: clamp(1.25rem, 5vw, 5rem);
   --container: 88rem;
 
-  /* --- 圆角：Apple 标尺（12 / 18 / 22），按画框体量分档 --- */
+  /* --- 圆角：Apple 标尺（12 / 18 / 22），按画框体量分档 ---
+     只有三档。旧的 --r-xs / --r-s / --r / --r-l / --r-xl 五档已删除：
+     两套圆角并存时组件各挑各的（实测 6 种值混用），圆角语言就不成立了。 */
   --r-frame: 18px;        /* 作品卡 / AE 画框：卡片档 */
   --r-stage: 22px;        /* hero 主视觉 / 详情页播放器 / lightbox：大面板档 */
-  --r-chip: 12px;         /* 小组件档 */
-  --r-xs: 4px;
-  --r-s: 6px;
-  --r: 8px;
-  --r-l: 12px;
-  --r-xl: 16px;
-  --r-full: 9999px;
+  --r-chip: 12px;         /* 小组件档：标签、角标、次级按钮 */
+  --r-full: 9999px;       /* 胶囊 / 圆形 */
 
   /* --- 阴影：苹果量级 —— 几乎看不见，靠留白和对比建立层级 --- */
   --shadow-xs: 0 0 0 1px var(--ring);
@@ -105,14 +105,39 @@
   --inset-hi: inset 0 1px 1px rgba(255, 255, 255, 0.95),
               inset 0 -1px 1px rgba(15, 20, 32, 0.04);
 
-  /* --- 动效 --- */
-  --ease-keynote: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* --- 动效：四条曲线，各司其职 ---
+     苹果的动效之所以高级，是因为曲线少而准：
+     入场用强减速（快进慢停），交互用软减速（跟手），
+     退场用加速（干净利落），编辑式用对称（有节奏感）。
+     不要用浏览器默认 ease —— 它的两端都不够陡，看起来"软塌塌"。 */
+
+  /* 入场：强减速，快进慢停（元素从外部进入视口） */
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  /* 交互：软减速，跟手（hover / 按下 / 状态切换） */
+  --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* 退场：加速，干净（元素离开视口 / 关闭） */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  /* 编辑式：对称缓入缓出（大位移 / 转场） */
   --ease-editorial: cubic-bezier(0.7, 0, 0.3, 1);
-  --ease-soft: cubic-bezier(0.165, 0.84, 0.44, 1);
-  --dur-1: 200ms;
-  --dur-2: 320ms;
-  --dur-3: 500ms;
-  --dur-4: 700ms;
-  --dur-5: 900ms;
+  /* 弹性：仅用于物理感交互（开关、回弹），不用于布局 */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* 兼容旧命名 */
+  --ease-keynote: var(--ease-enter);
+  --ease-out-expo: var(--ease-enter);
+
+  /* 时长阶梯：与曲线配对使用 */
+  --dur-1: 140ms;   /* 微反馈：颜色、透明度 */
+  --dur-2: 240ms;   /* 小位移：hover 位移 */
+  --dur-3: 380ms;   /* 中位移：卡片展开 */
+  --dur-4: 560ms;   /* 大位移：面板进出 */
+  --dur-5: 800ms;   /* 入场：元素进入视口 */
+  --dur-6: 1100ms;  /* 展示级：首屏标题 */
+
+  /* 位移量：所有 transform 位移都从这里取，不要手写 px */
+  --shift-xs: 4px;
+  --shift-s: 8px;
+  --shift-m: 16px;
+  --shift-l: 28px;
+  --shift-xl: 48px;
 }

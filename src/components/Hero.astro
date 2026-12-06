@@ -13,7 +13,6 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     <!-- 顶行：身份 + 元信息 -->
     <header class="hero__head">
       <p class="hero__meta mono">剪辑 / 后期 · 中国 · 2026</p>
-      <p class="hero__meta mono">SHOWREEL / 2026</p>
     </header>
 
     <!-- 标题：左对齐 + 第二行右缩进，制造错位 -->
@@ -23,7 +22,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     </h1>
 
     <!-- 主视觉：圆角卡片，落在版心内 -->
-    <figure class="hero__visual">
+    <figure class="hero__visual" data-scrub style="--scrub-range: -60px">
       <video
         class="hero__video"
         data-src-hd="/media/showreel-new-1080.mp4?v=4"
@@ -67,7 +66,9 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     </div>
   </div>
 
-  <a class="hero__scroll mono" href="#works">向下 / SCROLL</a>
+  <div class="hero__scroll-row">
+    <a class="hero__scroll mono" href="#works">向下 / SCROLL</a>
+  </div>
 </section>
 
 <style>
@@ -119,10 +120,12 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     text-wrap: balance;
   }
 
-  /* 第二行向右缩进 14% —— 错位制造张力 */
+  /* 第二行向右缩进 14% —— 错位制造张力。
+     墨色而非蓝色：首屏原来有三处蓝（标题第二行、7 / 23 两个数字、播放按钮），
+     蓝色是「一个信号」，三处一起用就互相稀释。蓝色留给播放按钮这个唯一的动作。 */
   .hero__line--indent {
     margin-inline-start: clamp(1.5rem, 14vw, 11rem);
-    color: var(--blue);
+    color: var(--ink);
   }
 
   /* ---------- 主视觉：圆角卡片，比文字版心更宽 ----------
@@ -164,9 +167,9 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     border-radius: var(--r-full);
     background: var(--blue);
     color: var(--pure);
-    box-shadow: 0 1px 2px rgba(15, 20, 32, 0.12);
+    box-shadow: var(--shadow-s);
     transition: transform var(--dur-1) var(--ease-out-expo),
-                background var(--dur-1) ease;
+                background var(--dur-1) var(--ease-soft);
   }
 
   .hero__play:hover {
@@ -218,7 +221,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     font-size: clamp(1.5rem, 2.2vw, 2rem);
     font-weight: 600;
     letter-spacing: -0.02em;
-    color: var(--blue);
+    color: var(--ink);
     line-height: 1;
   }
 
@@ -228,17 +231,26 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     color: var(--muted);
   }
 
-  /* ---------- 滚动提示 ---------- */
-  .hero__scroll {
-    display: block;
-    margin-block-start: clamp(0.75rem, 1.5vh, 1.25rem);
-    padding-inline: var(--gutter);
+  /* ---------- 滚动提示 ----------
+     链接宽度收到文字本身：原来是 display:block + 版心宽，
+     实测 1408×21px —— 整行可点但只有 21px 高，视觉上却只是左下一行小字，
+     手指点不准、鼠标也容易误触。
+     外层行负责对齐，链接本身只有文字那么宽。 */
+  .hero__scroll-row {
     max-width: var(--container);
     margin-inline: auto;
+    padding-inline: var(--gutter);
+    margin-block-start: clamp(0.5rem, 1vh, 0.75rem);
+  }
+
+  .hero__scroll {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     font-size: var(--t-micro);
     letter-spacing: 0.08em;
     color: var(--muted);
-    transition: color var(--dur-2) ease;
+    transition: color var(--dur-2) var(--ease-soft);
   }
 
   .hero__scroll:hover { color: var(--blue); }
@@ -255,7 +267,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     .hero__visual { aspect-ratio: 16 / 11; }
     .hero__meta { display: none; }
     .hero__foot { margin-block-start: 1rem; }
-    .hero__scroll { margin-block-start: 1rem; }
+    .hero__scroll-row { margin-block-start: 0.5rem; }
   }
 </style>
 
@@ -348,7 +360,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     padding: clamp(1rem, 4vw, 3.5rem);
     background: rgba(13, 20, 36, 0);
     backdrop-filter: blur(0px);
-    transition: background 420ms var(--ease-editorial), backdrop-filter 420ms ease;
+    transition: background 420ms var(--ease-editorial), backdrop-filter 420ms var(--ease-soft);
   }
 
   .lightbox.is-open {
@@ -379,7 +391,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
   .lightbox__hint {
     margin-block-start: 1rem;
     text-align: center;
-    font-size: 0.625rem;
+    font-size: var(--t-micro);
     letter-spacing: 0.08em;
     color: rgba(242, 246, 255, 0.4);
   }
@@ -395,7 +407,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     border-radius: 50%;
     background: rgba(242, 246, 255, 0.1);
     backdrop-filter: blur(10px);
-    transition: background 240ms ease;
+    transition: background 240ms var(--ease-soft);
   }
 
   .lightbox__close:hover { background: rgba(242, 246, 255, 0.22); }

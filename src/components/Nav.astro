@@ -23,7 +23,7 @@ const links = [
           href={l.href}
           class:list={['nav__link', { 'is-current': current === l.en }]}
         >
-          <span class="nav__link-zh">{l.label}</span>
+          <span class="nav__link-zh underline">{l.label}</span>
           <span class="nav__link-en">{l.en}</span>
         </a>
       ))}
@@ -102,7 +102,7 @@ const links = [
     font-size: var(--t-meta);
     color: currentColor;
     opacity: 0.72;
-    transition: opacity var(--dur-2) ease;
+    transition: opacity var(--dur-2) var(--ease-soft);
   }
 
   .nav__link::after {
@@ -126,7 +126,7 @@ const links = [
 
   .nav__link-en {
     font-family: var(--f-mono);
-    font-size: 0.6875rem;
+    font-size: var(--t-micro);
     letter-spacing: 0.08em;
     opacity: 0.45;
     font-variant-ligatures: none;
@@ -136,8 +136,11 @@ const links = [
   .nav--dark { color: var(--screen-ink); }
 
   @media (max-width: 640px) {
-    /* 副标题隐藏后，那根分隔线会变成悬空的短横，一并收起 */
-    .nav__mark-sub, .nav__mark-rule, .nav__link-zh { display: none; }
+    /* 窄屏收起英文副标、保留中文。
+       原来收的是中文（.nav__link-zh），只剩 WORK / ABOUT / CONTACT —— 但中文
+       「作品 关于 联系」各两个字，实测比英文更窄：藏中文既让导航变长，
+       又让全中文的站点在窄屏上变成英文导航。 */
+    .nav__mark-sub, .nav__mark-rule, .nav__link-en { display: none; }
   }
 </style>
 

@@ -1,0 +1,153 @@
+---
+/**
+ * 回到顶部。
+ * 与顶部 2px 进度条同一套「滚动条就是播放头」语言：
+ * 按钮外圈是当前滚动进度的弧线，箭头是「回到入点」。
+ * 只在滚过约一屏后出现 —— 首屏上它没有意义，只会挡住 hero。
+ */
+---
+
+<button
+  class="totop"
+  type="button"
+  data-totop
+  data-touch-feedback
+  aria-label="回到顶部"
+>
+  <svg class="totop__ring" viewBox="0 0 48 48" aria-hidden="true">
+    <circle class="totop__track" cx="24" cy="24" r="21" pathLength="100" />
+    <circle class="totop__bar" cx="24" cy="24" r="21" pathLength="100" />
+  </svg>
+  <svg class="totop__arrow" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 19V6M6.5 11.5 12 6l5.5 5.5" />
+  </svg>
+</button>
+
+<style>
+  .totop {
+    position: fixed;
+    inset-block-end: clamp(1rem, 3vh, 2rem);
+    inset-inline-end: clamp(1rem, 3vw, 2.5rem);
+    z-index: 45;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--r-full);
+    background: var(--pure);
+    box-shadow: var(--shadow-m);
+    color: var(--ink);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(0.5rem);
+    transition:
+      opacity var(--dur-2) var(--ease-out-expo),
+      transform var(--dur-2) var(--ease-out-expo),
+      visibility 0s linear var(--dur-2),
+      color var(--dur-1) var(--ease-soft),
+      box-shadow var(--dur-2) var(--ease-soft);
+  }
+
+  .totop.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity var(--dur-2) var(--ease-out-expo),
+      transform var(--dur-2) var(--ease-out-expo),
+      visibility 0s linear 0s,
+      color var(--dur-1) var(--ease-soft),
+      box-shadow var(--dur-2) var(--ease-soft);
+  }
+
+  /* 进度弧：track 是底，bar 随 --progress 增长（0→100） */
+  .totop__ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    pointer-events: none;
+  }
+
+  .totop__track,
+  .totop__bar {
+    fill: none;
+    stroke-width: 1.5;
+  }
+
+  .totop__track { stroke: var(--ring-2); }
+
+  .totop__bar {
+    stroke: var(--blue);
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc(100 - var(--progress, 0) * 100);
+  }
+
+  .totop__arrow {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--dur-2) var(--ease-out-expo);
+  }
+
+  /* hover 只给两个信号：箭头变蓝、上移 2px。不弹跳、不放大。 */
+  .totop:hover { color: var(--blue); }
+  .totop:hover .totop__arrow { transform: translateY(-2px); }
+
+  .totop:active { transform: scale(0.94); }
+  .totop.is-touched { color: var(--blue); }
+  .totop.is-touched .totop__arrow { transform: translateY(-2px); }
+
+  /* 触屏：目标不小于 44px */
+  @media (hover: none) {
+    .totop { width: 2.75rem; height: 2.75rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .totop { transform: none; transition: opacity 0.01ms, visibility 0s; }
+    .totop:active { transform: none; }
+    .totop:hover .totop__arrow,
+    .totop.is-touched .totop__arrow { transform: none; }
+  }
+</style>
+
+<script>
+  const initToTop = () => {
+    const btn = document.querySelector('[data-totop]') as HTMLButtonElement | null;
+    if (!btn || btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+
+    const update = () => {
+      raf = 0;
+      // 滚过约一屏才出现：首屏上它没有意义，只会挡住 hero
+      btn.classList.toggle('is-on', window.scrollY > window.innerHeight * 0.8);
+    };
+
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
+    btn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      // 失焦后，下一次 Tab 从文档开头走起，而不是停在已隐藏的按钮上
+      btn.blur();
+    });
+
+    update();
+  };
+
+  initToTop();
+  document.addEventListener('astro:page-load', initToTop);
+</script>

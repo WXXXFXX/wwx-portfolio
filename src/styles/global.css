@@ -93,19 +93,20 @@ ul, ol { list-style: none; }
   font-feature-settings: "tnum" 1;
 }
 
-.meta {
-  font-family: var(--f-mono);
-  font-size: var(--t-meta);
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .micro {
   font-family: var(--f-mono);
   font-size: var(--t-micro);
   letter-spacing: 0.08em;
   color: var(--muted);
+}
+
+/* 分隔线：hr 必须显式复位。
+   浏览器默认是 `1px inset rgb(128,128,128)` —— 页脚那条线此前完全没有样式，
+   渲染成 2px 高的灰色凹槽线，是全站唯一一处非设计色。 */
+hr, .rule {
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  height: 0;
 }
 
 /* 西文大标题收紧；中文标题不收紧（汉字字面满格，负字距会露缝） */
@@ -150,15 +151,6 @@ ul, ol { list-style: none; }
   transition: color var(--dur-3) var(--ease-soft);
 }
 
-.chapter__en {
-  font-family: var(--f-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
 .chapter__title {
   display: block;
   font-family: var(--f-cjk-display);
@@ -167,10 +159,6 @@ ul, ol { list-style: none; }
   letter-spacing: 0;
   line-height: var(--lh-snug);
   color: var(--ink);
-}
-
-@media (max-width: 640px) {
-  .chapter__en { white-space: normal; }
 }
 
 /* ============================================================
@@ -319,54 +307,41 @@ a:not([class]):active,
   color: var(--blue);
 }
 
-/* ---------- 第二层：HOVER（仅桌面，有真实指针时） ---------- */
+/* ---------- 第二层：HOVER（仅桌面，有真实指针时） ----------
+   克制原则：一次 hover 只给两个信号。
+   作品卡原先同时动 5 个元素、9 个通道（poster 缩放+透明度、title 位移+变蓝、
+   dur 变蓝+透明度、tags 位移+变蓝、cue 透明度）—— 鼠标扫过卡片时整块文字都在动，
+   读起来像出了故障。收敛为：画面推近（说明可预览）+ 标题变蓝（说明可点）。 */
 @media (hover: hover) and (pointer: fine) {
-  /* 作品卡：图推近 + 标题右移变蓝 + 时长由淡转实 + 标签跟随 */
   .work__title {
-    transition: transform 380ms var(--ease-soft), color 260ms ease;
+    transition: color var(--dur-1) var(--ease-soft);
   }
   .work__link:hover .work__title {
-    transform: translateX(4px);
     color: var(--blue);
   }
 
-  .work__dur {
-    transition: color 260ms ease, opacity 260ms ease;
-    opacity: 0.55;
-  }
-  .work__link:hover .work__dur {
-    opacity: 1;
-    color: var(--blue);
-  }
-
-  .work__tags {
-    transition: transform 380ms var(--ease-soft), color 260ms ease;
-  }
-  .work__link:hover .work__tags {
-    transform: translateX(2px);
-    color: var(--blue);
-  }
+  /* 时长与标签：hover 时保持原样。
+     它们是元数据，不是动作；跟着变色等于把「可点」这个信号稀释成三份。 */
 
   /* 章节编号：hover 时加深 */
   .chapter:hover .chapter__num { color: var(--blue-deep); }
 
-  /* 导航链接：变色 + 英文小字上浮 */
+  /* 导航链接：变色 + 下划线（::after 在 Nav.astro 里），不再让英文小字上浮 */
   .nav__link:hover { color: var(--blue); }
   .nav__link-en {
-    transition: transform 320ms var(--ease-soft), opacity 260ms ease;
+    transition: opacity var(--dur-1) var(--ease-soft);
   }
   .nav__link:hover .nav__link-en {
-    transform: translateY(-1px);
     opacity: 0.9;
   }
 
   /* Hero 播放按钮：图标右移 */
-  .hero__play svg { transition: transform 320ms var(--ease-soft); }
+  .hero__play svg { transition: transform var(--dur-2) var(--ease-soft); }
   .hero__play:hover svg { transform: translateX(2px); }
 
   /* 页脚邮箱 */
   .foot__mail {
-    transition: color 260ms ease, border-color 260ms ease;
+    transition: color var(--dur-2) var(--ease-soft), border-color var(--dur-2) var(--ease-soft);
   }
   .foot__mail:hover {
     color: var(--blue);
@@ -512,7 +487,7 @@ body {
   font-variant-ligatures: common-ligatures contextual;
 }
 
-.micro, .meta, .chapter__en, .work__dur, .nav__link-en {
+.micro, .work__dur, .nav__link-en {
   font-variant-ligatures: none;
 }
 
@@ -526,3 +501,249 @@ body {
 
 /* 光学边距：让首字与栏边视觉对齐 */
 .hero__lede { margin-inline-start: -0.04em; }
+
+/* ============================================================
+   动效系统
+   原则（对齐 Apple / Linear / Stripe 的实测做法）：
+   1. 只动 transform / opacity / filter —— 不触发布局重算
+   2. 曲线只有四条，每个场景用对应的那条
+   3. 入场位移不超过 28px（大于此会显得"飞进来"）
+   4. 交错延迟每项 60-80ms（小于 60 看不出节奏，大于 80 显得慢）
+   5. 一切动效在 prefers-reduced-motion 下归零
+   ============================================================ */
+
+/* ---------- 入场：元素进入视口 ---------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(var(--shift-l));
+  transition:
+    opacity var(--dur-5) var(--ease-enter),
+    transform var(--dur-5) var(--ease-enter);
+  transition-delay: var(--d, 0ms);
+  will-change: opacity, transform;
+}
+
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* 入场变体：从左/右/缩放 */
+.reveal--left {
+  transform: translateX(calc(var(--shift-xl) * -1));
+}
+.reveal--right {
+  transform: translateX(var(--shift-xl));
+}
+.reveal--scale {
+  transform: scale(0.96);
+  transform-origin: center bottom;
+}
+.reveal--fade {
+  transform: none;
+}
+
+/* ---------- 首屏：分层入场序列 ---------- */
+.hero-enter > * {
+  opacity: 0;
+  transform: translateY(var(--shift-m));
+  animation: hero-in var(--dur-6) var(--ease-enter) forwards;
+}
+
+.hero-enter > *:nth-child(1) { animation-delay: 80ms; }
+.hero-enter > *:nth-child(2) { animation-delay: 180ms; }
+.hero-enter > *:nth-child(3) { animation-delay: 300ms; }
+.hero-enter > *:nth-child(4) { animation-delay: 420ms; }
+.hero-enter > *:nth-child(5) { animation-delay: 540ms; }
+
+@keyframes hero-in {
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- 滚动驱动：视差与进度 ---------- */
+/* --p 由 JS 写入（0..1），元素用它驱动 transform */
+.scrub {
+  transform: translateY(calc(var(--p, 0) * var(--scrub-range, -40px)));
+  will-change: transform;
+}
+
+.scrub-scale {
+  transform: scale(calc(1 + var(--p, 0) * 0.04));
+  will-change: transform;
+}
+
+.scrub-fade {
+  opacity: calc(1 - var(--p, 0) * 0.6);
+}
+
+/* ---------- 交互：hover 微反馈 ---------- */
+@media (hover: hover) and (pointer: fine) {
+  /* 卡片：抬起 + 阴影加深（苹果式，幅度极小） */
+  .lift {
+    transition:
+      transform var(--dur-3) var(--ease-soft),
+      box-shadow var(--dur-3) var(--ease-soft);
+    will-change: transform;
+  }
+
+  .lift:hover {
+    transform: translateY(calc(var(--shift-xs) * -1));
+  }
+
+  /* 链接：下划线从左展开 */
+  .underline {
+    position: relative;
+  }
+
+  .underline::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -3px;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-3) var(--ease-soft);
+  }
+
+  .underline:hover::after {
+    transform: scaleX(1);
+  }
+
+  /* 箭头：跟随 hover 右移 */
+  .arrow-move {
+    transition: transform var(--dur-2) var(--ease-soft);
+  }
+
+  .arrow-move:hover {
+    transform: translateX(var(--shift-xs));
+  }
+}
+
+/* ---------- 点击：瞬时反馈（140ms 内必须完成） ---------- */
+.pressable {
+  transition: transform var(--dur-1) var(--ease-soft);
+}
+
+.pressable:active {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
+
+/* ---------- 焦点：即时，不做动画 ---------- */
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+  transition: none;
+}
+
+/* ---------- 降级：减少动效 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal--left,
+  .reveal--right,
+  .reveal--scale {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .hero-enter > * {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    animation-delay: 0ms !important;
+  }
+
+  /* 兜底：任何 opacity:0 的入场元素在降级模式下都可见 */
+  .reveal,
+  .hero-enter > *,
+  [data-scrub] {
+    opacity: 1 !important;
+  }
+
+  .scrub,
+  .scrub-scale,
+  .scrub-fade {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .lift:hover,
+  .pressable:active,
+  .arrow-move:hover {
+    transform: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   组件级动效补充
+   ============================================================ */
+
+/* --- Hero 主视觉：随滚动轻微上移（视差） --- */
+.hero__visual {
+  transform: translateY(calc(var(--p, 0) * -40px));
+  will-change: transform;
+}
+
+/* --- Hero 滚动提示：呼吸 --- */
+.hero__scroll {
+  transition: color var(--dur-2) var(--ease-soft);
+}
+
+/* --- AE 卡片：hover 时画面推近 + 圆角不变 --- */
+@media (hover: hover) and (pointer: fine) {
+  .ae__frame {
+    transition: transform var(--dur-3) var(--ease-soft);
+    will-change: transform;
+  }
+
+  .ae__frame:hover {
+    transform: scale(1.015);
+  }
+
+  .ae__frame video {
+    transition: transform var(--dur-4) var(--ease-soft);
+  }
+
+  .ae__frame:hover video {
+    transform: scale(1.03);
+  }
+}
+
+/* --- 工具列：hover 时文字左移 --- */
+.skills__col {
+  transition: transform var(--dur-3) var(--ease-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skills__col:hover {
+    transform: translateX(var(--shift-xs));
+  }
+}
+
+/* --- 页脚邮箱：箭头跟随 --- */
+.foot__mail .arrow,
+.foot__mail-arrow {
+  transition: transform var(--dur-2) var(--ease-soft);
+}
+
+.foot__mail:hover .arrow,
+.foot__mail:hover .foot__mail-arrow {
+  transform: translate(var(--shift-xs), calc(var(--shift-xs) * -1));
+}
+
+/* --- 章节编号：hover 时点亮 --- */
+.chapter__num {
+  transition: color var(--dur-2) var(--ease-soft);
+}

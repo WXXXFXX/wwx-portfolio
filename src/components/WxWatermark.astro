@@ -2,6 +2,9 @@
 /**
  * WX 字母底纹 —— 固定在视口上，滚动时不动
  * 位于内容之下（section 的层叠上下文内，z-index: 0），内容从它上面滚过
+ *
+ * 实心字形，不是点阵。24px 方块点阵在任何透明度下都读成「格」读不成「形」，
+ * 与 BaseLayout 的网格线叠加后整页变成方格纸。实心填充才读成字标。
  */
 ---
 
@@ -33,52 +36,16 @@
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-    const CELL = 24;
-    const INFLUENCE = 260;
-    const PUSH = 42;
-    // 底纹是"纸纹"，不是图形。放大到占视口宽 81% 后，0.035 在作品区的网格空洞里
-    // 会形成清晰的字母图案、盖过内容层级（y=3600 / y=4500 两屏最明显）。
-    // 降到 0.022：面积大了，单块要更淡才不抢。
-    const COLOR = 'rgba(57, 100, 254, 0.022)';
+    // 与 BaseLayout 的网格同一套半径：两层在同一处响应，才是「一个取景器」而不是两套装饰
+    const INFLUENCE = 240;
+    // 底：恒定极淡。字母面积约占视口 30%，0.028 是「看得出是字、但不去看它」的强度
+    const BASE = 'rgba(57, 100, 254, 0.028)';
 
     let W = 0, H = 0, dpr = 1;
-    let pts: { x: number; y: number; ox: number; oy: number }[] = [];
+    let font = '';
     let mx = -9999, my = -9999, tx = -9999, ty = -9999;
     let raf = 0;
-
-    const buildPoints = () => {
-      const off = document.createElement('canvas');
-      off.width = W;
-      off.height = H;
-      const octx = off.getContext('2d');
-      if (!octx) return;
-
-      // 字号由宽度主导：Instrument Sans 的 "WX" 实测宽 = 1.51 × 字号、高 = 0.75 × 字号。
-      // W*0.53 → 字母恒定占视口宽约 80%；H*0.96 是高度上限，防止矮视口顶出画面。
-      // （原来 min(W*0.62, H*0.42) 被高度卡死，1440×900 下字母只占宽 40%。）
-      const fs = Math.min(W * 0.53, H * 0.96);
-      octx.fillStyle = '#000';
-      octx.textAlign = 'center';
-      octx.textBaseline = 'middle';
-      octx.font = `500 ${fs}px "Instrument Sans", "Helvetica Neue", Arial, sans-serif`;
-      octx.letterSpacing = '-0.045em';
-      // 固定在视口后必须居中：放在顶部会一直压住标题区
-      octx.fillText('WX', W / 2, H * 0.5);
-
-      const data = octx.getImageData(0, 0, W, H).data;
-      const inside = (x: number, y: number) => {
-        const xi = Math.floor(x), yi = Math.floor(y);
-        if (xi < 0 || yi < 0 || xi >= W || yi >= H) return false;
-        return data[(yi * W + xi) * 4 + 3] > 40;
-      };
-
-      pts = [];
-      for (let y = 0; y < H; y += CELL) {
-        for (let x = 0; x < W; x += CELL) {
-          if (inside(x, y)) pts.push({ x, y, ox: x, oy: y });
-        }
-      }
-    };
+    let running = false;
 
     const resize = () => {
       // fixed 定位：画布尺寸跟视口走，不再跟父容器
@@ -92,53 +59,64 @@
       canvas.style.width = W + 'px';
       canvas.style.height = H + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildPoints();
+
+      // 字号由宽度主导：Instrument Sans 的 "WX" 实测宽 = 1.51 × 字号、高 = 0.75 × 字号。
+      // W*0.53 → 字母恒定占视口宽约 80%；H*0.96 是高度上限，防止矮视口顶出画面。
+      const fs = Math.min(W * 0.53, H * 0.96);
+      font = `500 ${fs}px "Instrument Sans", "Helvetica Neue", Arial, sans-serif`;
     };
 
     const draw = () => {
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = COLOR;
-      const infl2 = INFLUENCE * INFLUENCE;
-      const s = CELL * 0.82;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = font;
+      ctx.letterSpacing = '-0.045em';
 
-      for (const p of pts) {
-        const dx = p.ox - mx;
-        const dy = p.oy - my;
-        const d2 = dx * dx + dy * dy;
-        let gx = p.ox, gy = p.oy;
+      // 底：整幅字形，恒定
+      ctx.fillStyle = BASE;
+      ctx.fillText('WX', W / 2, H * 0.5);
 
-        if (d2 < infl2 && d2 > 1) {
-          const d = Math.sqrt(d2);
-          const force = 1 - d / INFLUENCE;
-          const push = PUSH * force * force * force;
-          gx = p.ox + (dx / d) * push;
-          gy = p.oy + (dy / d) * push;
-        }
-
-        p.x += (gx - p.x) * 0.22;
-        p.y += (gy - p.y) * 0.22;
-        ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+      // 光标附近提亮：同一字形换径向渐变填充，只在光标周围可见
+      if (mx > -9000) {
+        const R = INFLUENCE * 1.6;
+        const g = ctx.createRadialGradient(mx, my, 0, mx, my, R);
+        g.addColorStop(0, 'rgba(57, 100, 254, 0.05)');
+        g.addColorStop(1, 'rgba(57, 100, 254, 0)');
+        ctx.fillStyle = g;
+        ctx.fillText('WX', W / 2, H * 0.5);
       }
     };
 
     const tick = () => {
-      mx += (tx - mx) * 0.24;
-      my += (ty - my) * 0.24;
+      mx += (tx - mx) * 0.26;
+      my += (ty - my) * 0.26;
       draw();
-      const moving = Math.abs(tx - mx) > 0.4 || Math.abs(ty - my) > 0.4 ||
-        pts.some((p) => Math.abs(p.x - p.ox) > 0.3 || Math.abs(p.y - p.oy) > 0.3);
-      raf = moving ? requestAnimationFrame(tick) : 0;
+
+      // 静止即停：光标不动时不占 rAF
+      const settled = Math.abs(tx - mx) < 0.4 && Math.abs(ty - my) < 0.4;
+      if (settled) { running = false; raf = 0; }
+      else raf = requestAnimationFrame(tick);
     };
 
-    const start = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    const start = () => {
+      if (running) return;
+      running = true;
+      raf = requestAnimationFrame(tick);
+    };
 
     if (canHover && !reduce) {
       window.addEventListener('pointermove', (e) => {
         const rect = canvas.getBoundingClientRect();
-        // 转成 canvas 局部坐标
         tx = e.clientX - rect.left;
         ty = e.clientY - rect.top;
         if (mx < -9000) { mx = tx; my = ty; }
+        start();
+      }, { passive: true });
+
+      window.addEventListener('pointerleave', () => {
+        tx = -9999;
+        ty = -9999;
         start();
       }, { passive: true });
     }

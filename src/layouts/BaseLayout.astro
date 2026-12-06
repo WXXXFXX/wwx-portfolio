@@ -8,6 +8,7 @@ import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/noto-serif-sc/600.css';
 import '@fontsource/noto-serif-sc/700.css';
 import '../styles/global.css';
+import BackToTop from '../components/BackToTop.astro';
 
 interface Props {
   title: string;
@@ -64,6 +65,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     <canvas class="bg-canvas" aria-hidden="true"></canvas>
     <slot />
     <slot name="overlay" />
+    <BackToTop />
 
     <script>
       // ---------- 播放头进度 ----------
@@ -151,8 +153,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
   const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   // ============================================================
-  //  背景 Canvas：网格 + WX 字母 + 鼠标形变
-  //  单层 canvas，GPU 合成，无 DOM 重绘
+  //  背景 Canvas：取景器网格
+  //  纸面默认是干净的 —— 网格只在光标周围显形，边缘渐隐到 0。
+  //  全屏常显的坐标纸是工程仪表盘的语言，不是剪辑作品集的语言；
+  //  它和 WX 底纹叠在一起时视觉噪音相加，整页会读成方格纸。
+  //  现在两层在同一半径、同一位置响应，是「一个取景器」而不是两套装饰。
   // ============================================================
 
   const initBgCanvas = () => {
@@ -168,12 +173,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
 
     // ---------- 配置 ----------
     const CELL = 28;          // 网格间距
-    const INFLUENCE = 240;    // 鼠标影响半径
+    const INFLUENCE = 240;    // 光标影响半径 = 网格显形半径
     const PUSH = 44;          // 最大位移
-    // 网格是"坐标纸"，不是内容：压到不干扰阅读的强度。
-    // 与 WX 方块底纹叠加时视觉噪音相加，两层都要各自够淡。
-    const COLOR_LINE = 'rgba(57, 100, 254, 0.065)';
-    const COLOR_NEAR = 'rgba(57, 100, 254, 0.18)';
+    const R = INFLUENCE * 1.15;
 
     let W = 0, H = 0, dpr = 1;
     let cols = 0, rows = 0;
@@ -212,7 +214,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     const draw = () => {
       ctx.clearRect(0, 0, W, H);
 
-      // 1) 更新每个点的形变（向鼠标反方向推开）
+      // 没有光标 → 纸面干净，什么都不画
+      if (mx < -9000) return;
+
+      // 1) 形变：光标附近的点被推开（三次方衰减，远处几乎不动）
       const infl2 = INFLUENCE * INFLUENCE;
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i];
@@ -225,22 +230,29 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
 
         if (d2 < infl2 && d2 > 0.01) {
           const d = Math.sqrt(d2);
-          const force = (1 - d / INFLUENCE);
-          // 三次方衰减：近处推得明显，远处几乎不动
+          const force = 1 - d / INFLUENCE;
           const push = PUSH * force * force * force;
           tx = p.ox + (dx / d) * push;
           ty = p.oy + (dy / d) * push;
         }
 
-        // 缓动跟随
         p.x += (tx - p.x) * 0.22;
         p.y += (ty - p.y) * 0.22;
       }
 
-      // 2) 画网格线（只画横竖两向）
-      ctx.lineWidth = 1;
+      // 2) 网格线：只在这个圆里画，径向渐变从中心 0.20 衰减到边缘 0
+      const grad = ctx.createRadialGradient(mx, my, 0, mx, my, R);
+      grad.addColorStop(0, 'rgba(57, 100, 254, 0.20)');
+      grad.addColorStop(0.55, 'rgba(57, 100, 254, 0.07)');
+      grad.addColorStop(1, 'rgba(57, 100, 254, 0)');
 
-      // 横向线
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(mx, my, R, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = grad;
+
       for (let r = 0; r < rows; r++) {
         const base = r * cols;
         ctx.beginPath();
@@ -249,11 +261,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
           if (c === 0) ctx.moveTo(p.x, p.y);
           else ctx.lineTo(p.x, p.y);
         }
-        ctx.strokeStyle = COLOR_LINE;
         ctx.stroke();
       }
-
-      // 竖向线
       for (let c = 0; c < cols; c++) {
         ctx.beginPath();
         for (let r = 0; r < rows; r++) {
@@ -261,67 +270,26 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
           if (r === 0) ctx.moveTo(p.x, p.y);
           else ctx.lineTo(p.x, p.y);
         }
-        ctx.strokeStyle = COLOR_LINE;
         ctx.stroke();
       }
-
-      // 3) 鼠标附近的网格线加亮
-      if (mx > -9000) {
-        const grad = ctx.createRadialGradient(mx, my, 0, mx, my, INFLUENCE * 1.15);
-        grad.addColorStop(0, 'rgba(57, 100, 254, 0.24)');
-        grad.addColorStop(0.5, 'rgba(57, 100, 254, 0.07)');
-        grad.addColorStop(1, 'rgba(57, 100, 254, 0)');
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(mx, my, INFLUENCE * 1.15, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.lineWidth = 1;
-
-        for (let r = 0; r < rows; r++) {
-          const base = r * cols;
-          ctx.beginPath();
-          for (let c = 0; c < cols; c++) {
-            const p = pts[base + c];
-            if (c === 0) ctx.moveTo(p.x, p.y);
-            else ctx.lineTo(p.x, p.y);
-          }
-          ctx.strokeStyle = grad;
-          ctx.stroke();
-        }
-        for (let c = 0; c < cols; c++) {
-          ctx.beginPath();
-          for (let r = 0; r < rows; r++) {
-            const p = pts[r * cols + c];
-            if (r === 0) ctx.moveTo(p.x, p.y);
-            else ctx.lineTo(p.x, p.y);
-          }
-          ctx.strokeStyle = grad;
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
+      ctx.restore();
     };
 
     // ---------- 循环 ----------
     const tick = () => {
-      // 鼠标缓动
       mx += (targetX - mx) * 0.26;
       my += (targetY - my) * 0.26;
 
       draw();
 
-      // 静止后停止（省电）
-      const moving =
-        Math.abs(targetX - mx) > 0.5 ||
-        Math.abs(targetY - my) > 0.5 ||
-        pts.some((p) => Math.abs(p.x - p.ox) > 0.3 || Math.abs(p.y - p.oy) > 0.3);
+      // 静止即停：光标不动、点都回到原位时不再占 rAF
+      const settled =
+        Math.abs(targetX - mx) < 0.4 &&
+        Math.abs(targetY - my) < 0.4 &&
+        !pts.some((p) => Math.abs(p.x - p.ox) > 0.3 || Math.abs(p.y - p.oy) > 0.3);
 
-      if (moving || mx > -9000) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        running = false;
-      }
+      if (settled) { running = false; raf = 0; }
+      else raf = requestAnimationFrame(tick);
     };
 
     const start = () => {
@@ -343,7 +311,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
         targetX = -9999;
         targetY = -9999;
         start();
-      });
+      }, { passive: true });
     }
 
     let rt = 0;
@@ -357,10 +325,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
 
     resize();
     draw();
-
-    // 首屏后启动一次（让字母和网格淡入）
-    setTimeout(() => { if (!reduce) start(); }, 300);
   };
+
 
   // ---------- 4. 触摸反馈（移动端"划过"与"点中"） ----------
   const initTouch = () => {
@@ -385,13 +351,68 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     });
   };
 
+
+  // ---------- 入场：IntersectionObserver ----------
+  const initReveal = () => {
+    const els = document.querySelectorAll('.reveal:not(.is-in)');
+    if (!els.length) return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-in');
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.08 }
+    );
+
+    els.forEach((el) => io.observe(el));
+  };
+
+  // ---------- 滚动 scrub：元素随滚动进度变换 ----------
+  const initScrub = () => {
+    const els = [...document.querySelectorAll('[data-scrub]')] as HTMLElement[];
+    if (!els.length) return;
+
+    let raf = 0;
+
+    const update = () => {
+      raf = 0;
+      const vh = window.innerHeight;
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        // 元素从进入视口底部到离开视口顶部的进度
+        const total = r.height + vh;
+        const passed = vh - r.top;
+        const p = Math.min(1, Math.max(0, passed / total));
+        el.style.setProperty('--p', p.toFixed(4));
+      }
+    };
+
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    update();
+  };
+
   const initAll = () => {
+    initReveal();
+    initScrub();
     initBgCanvas();
     initTouch();
   };
 
   initAll();
-  document.addEventListener('astro:page-load', initAll);
+  document.addEventListener('astro:page-load', () => {
+    initReveal();
+    initScrub();
+  });
 
     </script>
   </body>

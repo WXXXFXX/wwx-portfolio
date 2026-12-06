@@ -59,8 +59,8 @@ export const works: Work[] = [
     footage: '约 4 小时素材 → 7 分 24 秒',
     method: { zh: '双线交叉剪辑，声音先于画面建立悬念', en: 'Parallel cutting, sound-led tension' },
     summary: {
-      zh: '两个时间线在同一个空间里交错，观众先听见冲突，再看见冲突。',
-      en: 'Two timelines cross in one room — you hear the conflict before you see it.',
+      zh: '约4小时素材里剪出的7分24秒剧情短片。',
+      en: 'A 7 min 24 s narrative short cut from roughly four hours of footage.',
     },
     body: {
       zh: [
@@ -90,8 +90,8 @@ export const works: Work[] = [
     footage: '连续 8 分钟长镜头 → 60 秒',
     method: { zh: '单镜头内部节奏控制，靠走位与呼吸感切换重心', en: 'In-shot pacing, weight shifts via blocking' },
     summary: {
-      zh: '一个镜头，一次呼吸。没有剪切点，所有节奏都在镜头内部完成。',
-      en: 'One shot, one breath. No cuts — all pacing happens inside the frame.',
+      zh: '60秒实拍短片取自一段连续8分钟长镜头。',
+      en: 'A 60-second live-action short taken from one continuous 8-minute take.',
     },
     body: {
       zh: [
@@ -121,8 +121,8 @@ export const works: Work[] = [
     footage: '实拍 90 分钟 + AI 生成 200 条 → 3 分 05 秒',
     method: { zh: '实拍与 AI 素材的色调缝合，转场做「时间溶解」', en: 'Grading seam between live and AI, dissolve transitions' },
     summary: {
-      zh: '实拍与 AI 生成的边界被刻意模糊——观众分不清哪里是四百年前，哪里是现在。',
-      en: 'The seam between live action and AI is deliberately blurred — you cannot tell which century you are in.',
+      zh: '90分钟实拍加200条AI素材剪成3分05秒。',
+      en: 'A promo cut to 3 min 05 s from 90 minutes of live footage plus 200 AI clips.',
     },
     body: {
       zh: [
@@ -152,8 +152,8 @@ export const works: Work[] = [
     footage: '4K 60fps 航拍素材 45 分钟 → 1 分 31 秒',
     method: { zh: '以光的变化为轴，晨昏两段对称结构', en: 'Light as axis, symmetric dawn-dusk structure' },
     summary: {
-      zh: '从日出到日落，同一座城被光重新讲了两遍。',
-      en: 'Sunrise to sunset — the same city told twice by light.',
+      zh: '45分钟航拍素材只留1分31秒古城短片。',
+      en: 'Only 1 min 31 s of the old-town short kept from 45 minutes of aerial footage.',
     },
     body: {
       zh: [
@@ -183,8 +183,8 @@ export const works: Work[] = [
     footage: '约 3 小时素材 → 7 分 16 秒',
     method: { zh: '非线性叙事，靠重复镜头的微小差异制造怀疑', en: 'Non-linear, doubt built through micro-variation' },
     summary: {
-      zh: '同一个场景出现三次，每次只差一个细节。观众会开始怀疑自己的记忆。',
-      en: 'The same scene, three times, each differing by one detail — you start doubting your own memory.',
+      zh: '约3小时素材压到7分16秒的剧情作业。',
+      en: 'Roughly three hours of footage compressed into a 7 min 16 s narrative coursework piece.',
     },
     body: {
       zh: [
@@ -214,8 +214,8 @@ export const works: Work[] = [
     footage: 'AI 生成 120 条 → 41 秒',
     method: { zh: 'AI 素材的情绪排序，靠节奏而非连贯性成立', en: 'Emotional sequencing over continuity' },
     summary: {
-      zh: '41 秒，没有一句台词，全靠画面节奏说清一个产品承诺。',
-      en: 'Forty-one seconds, no dialogue — the promise is carried entirely by rhythm.',
+      zh: '41秒广告短片从120条AI生成素材里选出。',
+      en: 'A 41-second commercial selected from 120 AI-generated clips.',
     },
     body: {
       zh: [
@@ -245,8 +245,8 @@ export const works: Work[] = [
     footage: '4K 素材 + 音频工程 → 2 分 00 秒',
     method: { zh: '以声音为叙事主线，画面服从听觉节奏', en: 'Sound-led narrative, image follows the ear' },
     summary: {
-      zh: '一件文物的重量，不在它有多重，而在它发出的声音有多长。',
-      en: 'The weight of an artifact is not its mass, but how long its sound lasts.',
+      zh: '2分00秒毕业纪录片用了4K素材和音频工程。',
+      en: 'A 2 min 00 s graduation documentary built from 4K footage and an audio project.',
     },
     body: {
       zh: [
