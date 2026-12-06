@@ -35,7 +35,9 @@
     const CELL = 24;
     const INFLUENCE = 260;
     const PUSH = 42;
-    const COLOR = 'rgba(57, 100, 254, 0.20)';
+    // 底纹是"纸纹"，不是图形：必须淡到读者只在空白处隐约察觉。
+    // 0.20 时方块会压住小卡片的说明文字，读起来像渲染故障。
+    const COLOR = 'rgba(57, 100, 254, 0.065)';
 
     let W = 0, H = 0, dpr = 1;
     let pts: { x: number; y: number; ox: number; oy: number }[] = [];

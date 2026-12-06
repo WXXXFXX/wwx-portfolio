@@ -51,11 +51,6 @@ const links = [
     box-shadow: 0 1px 0 var(--line);
   }
 
-  /* 覆盖在暗场之上：浅色字，无底 */
-  .nav.is-over {
-    color: var(--stage-ink);
-  }
-
   .nav__inner {
     display: flex;
     align-items: center;
@@ -123,8 +118,6 @@ const links = [
     transition: transform var(--dur-3) var(--ease-keynote);
   }
 
-  .nav.is-over .nav__link::after { background: var(--blue-soft); }
-
   .nav__link:hover { opacity: 1; }
   .nav__link:hover::after { transform: scaleX(1); }
 
@@ -140,38 +133,24 @@ const links = [
   }
 
   /* 404 等纯暗页面 */
-  .nav--dark { color: var(--stage-ink); }
+  .nav--dark { color: var(--screen-ink); }
 
   @media (max-width: 640px) {
-    .nav__mark-sub, .nav__link-zh { display: none; }
+    /* 副标题隐藏后，那根分隔线会变成悬空的短横，一并收起 */
+    .nav__mark-sub, .nav__mark-rule, .nav__link-zh { display: none; }
   }
 </style>
 
-<script>
-  const nav = document.querySelector('[data-nav]');
-  const hero = document.querySelector('[data-hero]');
+  <script>
+  // 滚动后给导航加纸色实底。暗色页（404）保持透明，不加底。
+  const nav = document.querySelector('[data-nav]') as HTMLElement | null;
 
-  if (nav) {
+  if (nav && !nav.classList.contains('nav--dark')) {
     let raf = 0;
-
-    const darkSections = Array.from(
-      document.querySelectorAll('[data-nav-theme="dark"]')
-    ) as HTMLElement[];
 
     const update = () => {
       raf = 0;
-      const navH = nav.getBoundingClientRect().height || 72;
-      const probeY = navH * 0.55; // 导航条中心线（视口坐标）
-
-      // 几何判断：导航中心线落在暗场区块内，或暗场区块即将进入导航区域
-      const onDark = darkSections.some((s) => {
-        const r = s.getBoundingClientRect();
-        const entersNav = r.top <= navH + 24 && r.bottom >= probeY;
-        return (r.top <= probeY && r.bottom >= probeY) || entersNav;
-      });
-
-      nav.classList.toggle('is-over', onDark);
-      nav.classList.toggle('is-solid', !onDark && window.scrollY > 16);
+      nav.classList.toggle('is-solid', window.scrollY > 16);
     };
 
     window.addEventListener('scroll', () => {
@@ -181,7 +160,6 @@ const links = [
       if (!raf) raf = requestAnimationFrame(update);
     }, { passive: true });
 
-    // 首屏内容加载完再测一次
     window.addEventListener('load', update);
     update();
   }

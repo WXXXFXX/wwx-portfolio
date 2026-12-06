@@ -17,8 +17,6 @@ export interface Work {
   duration: number;
   /** 时间码 入点 */
   inPoint: string;
-  /** 时间码 出点 */
-  outPoint: string;
   /** 我的角色 */
   role: { zh: string; en: string };
   /** 类型标签 */
@@ -56,7 +54,6 @@ export const works: Work[] = [
     ratio: 'landscape',
     duration: 444.6,
     inPoint: '00:00:00:00',
-    outPoint: '00:07:24:15',
     role: { zh: '剪辑 / 声音设计', en: 'Edit / Sound' },
     tags: ['短片', '剧情'],
     footage: '约 4 小时素材 → 7 分 24 秒',
@@ -88,7 +85,6 @@ export const works: Work[] = [
     ratio: 'landscape',
     duration: 60.3,
     inPoint: '00:00:00:00',
-    outPoint: '00:01:00:07',
     role: { zh: '导演 / 剪辑', en: 'Director / Edit' },
     tags: ['一镜到底', '实拍'],
     footage: '连续 8 分钟长镜头 → 60 秒',
@@ -120,7 +116,6 @@ export const works: Work[] = [
     ratio: 'landscape',
     duration: 185.0,
     inPoint: '00:00:00:00',
-    outPoint: '00:03:05:00',
     role: { zh: '剪辑 / AI 生成素材整合', en: 'Edit / AI Asset Integration' },
     tags: ['宣传片', '实拍 + AI'],
     footage: '实拍 90 分钟 + AI 生成 200 条 → 3 分 05 秒',
@@ -152,7 +147,6 @@ export const works: Work[] = [
     ratio: 'landscape',
     duration: 91.7,
     inPoint: '00:00:00:00',
-    outPoint: '00:01:31:17',
     role: { zh: '航拍 / 剪辑 / 调色', en: 'Aerial / Edit / Grade' },
     tags: ['航拍', '城市'],
     footage: '4K 60fps 航拍素材 45 分钟 → 1 分 31 秒',
@@ -184,7 +178,6 @@ export const works: Work[] = [
     ratio: 'landscape',
     duration: 435.9,
     inPoint: '00:00:00:00',
-    outPoint: '00:07:15:22',
     role: { zh: '剪辑 / 叙事结构', en: 'Edit / Structure' },
     tags: ['剧情', '作业'],
     footage: '约 3 小时素材 → 7 分 16 秒',
@@ -216,7 +209,6 @@ export const works: Work[] = [
     ratio: 'landscape',
     duration: 41.6,
     inPoint: '00:00:00:00',
-    outPoint: '00:00:41:18',
     role: { zh: '剪辑 / AI 广告', en: 'Edit / AI Commercial' },
     tags: ['广告', 'AI'],
     footage: 'AI 生成 120 条 → 41 秒',
@@ -248,7 +240,6 @@ export const works: Work[] = [
     ratio: 'landscape',
     duration: 120.0,
     inPoint: '00:00:00:00',
-    outPoint: '00:02:00:00',
     role: { zh: '剪辑 / 声音设计 / 毕设', en: 'Edit / Sound / Thesis' },
     tags: ['毕设', '纪录片', '声音'],
     footage: '4K 素材 + 音频工程 → 2 分 00 秒',

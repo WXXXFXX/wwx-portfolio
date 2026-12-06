@@ -13,12 +13,15 @@ interface Props {
   title: string;
   description?: string;
   ogImage?: string;
+  /** 仅首页有 hero，才需要预加载 showreel 海报 */
+  preloadHeroPoster?: boolean;
 }
 
 const {
   title,
   description = 'WWX —— 剪辑 / 后期。影像在时间里重新排列。',
   ogImage = '/og.png',
+  preloadHeroPoster = false,
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio');
@@ -45,7 +48,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
-    <link rel="preload" as="image" href="/media/showreel-new-poster.jpg?v=4" fetchpriority="high" />
+    {preloadHeroPoster && (
+      <link rel="preload" as="image" href="/media/showreel-new-poster.jpg?v=4" fetchpriority="high" />
+    )}
 
     <script is:inline>
       // 阻止主题闪烁 —— 本站只有浅色，但保留钩子
@@ -125,45 +130,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     const CELL = 28;          // 网格间距
     const INFLUENCE = 240;    // 鼠标影响半径
     const PUSH = 44;          // 最大位移
-    const COLOR_LINE = 'rgba(57, 100, 254, 0.16)';
-    const COLOR_NEAR = 'rgba(57, 100, 254, 0.40)';
-    const COLOR_LETTER = 'rgba(57, 100, 254, 0.13)';
+    // 网格是"坐标纸"，不是内容：压到不干扰阅读的强度
+    const COLOR_LINE = 'rgba(57, 100, 254, 0.10)';
+    const COLOR_NEAR = 'rgba(57, 100, 254, 0.26)';
 
     let W = 0, H = 0, dpr = 1;
     let cols = 0, rows = 0;
     let pts: { x: number; y: number; ox: number; oy: number }[] = [];
-    let letterMask: Uint8Array | null = null;
-    let lw = 0, lh = 0;
 
     let mx = -9999, my = -9999;
     let targetX = -9999, targetY = -9999;
     let raf = 0;
     let running = false;
-
-    // ---------- 生成 WX 字母遮罩（离屏 canvas 采样） ----------
-    const buildLetterMask = () => {
-      const off = document.createElement('canvas');
-      off.width = lw;
-      off.height = lh;
-      const octx = off.getContext('2d');
-      if (!octx) return;
-
-      // 字母占视口的比例
-      const fs = Math.min(lw * 0.66, lh * 0.70);
-      octx.fillStyle = '#000';
-      octx.textAlign = 'center';
-      octx.textBaseline = 'middle';
-      octx.font = `400 ${fs}px "Instrument Sans", "Helvetica Neue", Arial, sans-serif`;
-      octx.letterSpacing = '-0.02em';
-      octx.fillText('WX', lw / 2, lh * 0.60);
-
-      const img = octx.getImageData(0, 0, lw, lh).data;
-      const mask = new Uint8Array(lw * lh);
-      for (let i = 0; i < lw * lh; i++) {
-        mask[i] = img[i * 4 + 3] > 150 ? 1 : 0;
-      }
-      letterMask = mask;
-    };
 
     // ---------- 尺寸 ----------
     const resize = () => {
@@ -187,11 +165,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
           pts.push({ x, y, ox: x, oy: y });
         }
       }
-
-      // 字母遮罩用半分辨率省内存
-      lw = Math.floor(W / 2);
-      lh = Math.floor(H / 2);
-      buildLetterMask();
     };
 
     // ---------- 绘制 ----------
@@ -254,8 +227,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
       // 3) 鼠标附近的网格线加亮
       if (mx > -9000) {
         const grad = ctx.createRadialGradient(mx, my, 0, mx, my, INFLUENCE * 1.15);
-        grad.addColorStop(0, 'rgba(57, 100, 254, 0.34)');
-        grad.addColorStop(0.5, 'rgba(57, 100, 254, 0.10)');
+        grad.addColorStop(0, 'rgba(57, 100, 254, 0.24)');
+        grad.addColorStop(0.5, 'rgba(57, 100, 254, 0.07)');
         grad.addColorStop(1, 'rgba(57, 100, 254, 0)');
 
         ctx.save();
@@ -287,8 +260,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
         }
         ctx.restore();
       }
-
-      // 4) WX 字母由独立的前景 canvas 绘制（见 .wx-canvas）
     };
 
     // ---------- 循环 ----------
@@ -348,22 +319,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
 
     // 首屏后启动一次（让字母和网格淡入）
     setTimeout(() => { if (!reduce) start(); }, 300);
-  };
-
-  // ---------- 1. 光斑跟随（媒体区域） ----------
-  const initSpotlight = () => {
-    document.querySelectorAll('[data-spotlight]').forEach((el) => {
-      const node = el as HTMLElement;
-      if (node.dataset.spotBound === '1') return;
-      node.dataset.spotBound = '1';
-      if (!canHover || prefersReduced) return;
-
-      node.addEventListener('pointermove', (e) => {
-        const r = node.getBoundingClientRect();
-        node.style.setProperty('--mx', ((e.clientX - r.left) / r.width) * 100 + '%');
-        node.style.setProperty('--my', ((e.clientY - r.top) / r.height) * 100 + '%');
-      }, { passive: true });
-    });
   };
 
   // ---------- 2. 磁性按钮 ----------
@@ -453,7 +408,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
 
   const initAll = () => {
     initBgCanvas();
-    initSpotlight();
     initMagnetic();
     initRipple();
     initTouch();

@@ -16,10 +16,10 @@ const prev = works[index - 1] ?? null;
 const next = works[index + 1] ?? null;
 const outTc = tc(work.duration);
 
-// 长片默认 720p（体积优先），短片用 1080p
-const useHd = work.duration <= 180;
-const mediaFile = useHd ? `${work.media}-1080.mp4` : `${work.media}-720.mp4`;
-const mediaLabel = useHd ? 'MASTER · 1080p · H.264' : 'MASTER · 720p · H.264';
+// 播放策略：先用 720p 起播（体积小、出画面快），网络良好时无缝升到 1080p。
+// 所以 hd 永远是 1080p，sd 永远是 720p；标签显示的是"当前实际播放"的清晰度。
+const mediaFile = `${work.media}-1080.mp4`;
+const mediaLabel = 'MASTER · 720p · H.264';
 ---
 
 <BaseLayout
@@ -63,7 +63,7 @@ const mediaLabel = useHd ? 'MASTER · 1080p · H.264' : 'MASTER · 720p · H.264
 
       <!-- 播放器 -->
       <figure class="player" data-player>
-        <div class="player__frame">
+        <div class="player__frame" data-state="idle">
           <video
             class="player__video"
             poster={`/media/${work.media}-poster.jpg`}
@@ -82,10 +82,20 @@ const mediaLabel = useHd ? 'MASTER · 1080p · H.264' : 'MASTER · 720p · H.264
           </button>
 
           <span class="player__hint mono" aria-hidden="true">PLAY · {outTc}</span>
+
+          <!-- 缓冲指示 -->
+          <span class="player__spinner" aria-hidden="true"></span>
+
+          <!-- 失败态 -->
+          <div class="player__error" role="alert">
+            <p class="player__error-title">这条素材加载失败</p>
+            <p class="player__error-sub mono">MEDIA OFFLINE</p>
+            <button class="player__retry mono" type="button" data-player-retry>重试 / RETRY</button>
+          </div>
         </div>
 
         <figcaption class="player__cap">
-          <span class="mono">{mediaLabel}</span>
+          <span class="mono" data-player-quality>{mediaLabel}</span>
           <span class="mono">{outTc}</span>
         </figcaption>
       </figure>
@@ -258,8 +268,8 @@ const mediaLabel = useHd ? 'MASTER · 1080p · H.264' : 'MASTER · 720p · H.264
     position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    background: var(--paper-3);
-    border-radius: var(--r-l);
+    background: var(--screen);
+    border-radius: var(--r-frame);
   }
 
   .player__video {
@@ -294,8 +304,6 @@ const mediaLabel = useHd ? 'MASTER · 1080p · H.264' : 'MASTER · 720p · H.264
     color: #fff;
   }
 
-  .player__frame.is-playing .player__play { opacity: 0; pointer-events: none; }
-
   .player__hint {
     position: absolute;
     left: 16px;
@@ -306,7 +314,106 @@ const mediaLabel = useHd ? 'MASTER · 1080p · H.264' : 'MASTER · 720p · H.264
     transition: opacity var(--dur-2) ease;
   }
 
-  .player__frame.is-playing .player__hint { opacity: 0; }
+  /* ---------- 状态机 ---------- */
+  /* idle：显示播放按钮与时间码 */
+  /* playing / paused：按钮与时间码退场，交给原生控件 */
+  .player__frame[data-state='playing'] .player__play,
+  .player__frame[data-state='paused'] .player__play,
+  .player__frame[data-state='buffering'] .player__play,
+  .player__frame[data-state='playing'] .player__hint,
+  .player__frame[data-state='paused'] .player__hint,
+  .player__frame[data-state='buffering'] .player__hint {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* loading / buffering：转圈 */
+  .player__spinner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    border-top-color: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-1) ease;
+  }
+
+  .player__frame[data-state='loading'] .player__spinner,
+  .player__frame[data-state='buffering'] .player__spinner {
+    opacity: 1;
+    animation: player-spin 720ms linear infinite;
+  }
+
+  @keyframes player-spin { to { transform: rotate(360deg); } }
+
+  /* error：给出原因与重试入口，而不是一块黑 */
+  .player__error {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 2rem;
+    text-align: center;
+    background: var(--screen);
+    color: var(--screen-ink);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-2) ease;
+  }
+
+  .player__frame[data-state='error'] .player__error {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .player__frame[data-state='error'] .player__play,
+  .player__frame[data-state='error'] .player__hint,
+  .player__frame[data-state='error'] .player__spinner {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .player__error-title {
+    font-size: var(--t-lead);
+    color: #fff;
+  }
+
+  .player__error-sub {
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    color: rgba(242, 246, 255, 0.4);
+  }
+
+  .player__retry {
+    margin-block-start: 1rem;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid rgba(242, 246, 255, 0.24);
+    border-radius: var(--r-full);
+    font-size: var(--t-micro);
+    letter-spacing: 0.08em;
+    color: var(--screen-ink);
+    transition: border-color var(--dur-1) ease, background var(--dur-1) ease;
+  }
+
+  .player__retry:hover {
+    border-color: var(--blue-soft);
+    background: rgba(57, 100, 254, 0.14);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .player__frame[data-state='loading'] .player__spinner,
+    .player__frame[data-state='buffering'] .player__spinner {
+      animation: none;
+      border-top-color: rgba(255, 255, 255, 0.18);
+    }
+  }
 
   .player__cap {
     display: flex;
@@ -434,51 +541,120 @@ const mediaLabel = useHd ? 'MASTER · 1080p · H.264' : 'MASTER · 720p · H.264
   }
 </style>
 
-<script>
-  // 播放器：先加载 720p（快），播放中若网络好再切 1080p
+  <script>
+  // 播放器状态机：idle → loading → playing ⇄ buffering → (error)
+  // 720p 起播，网络良好时无缝切 1080p（保留播放位置与播放状态）
   document.querySelectorAll('[data-player]').forEach((fig) => {
     const frame = fig.querySelector('.player__frame') as HTMLElement;
     const video = fig.querySelector('.player__video') as HTMLVideoElement;
     const btn = fig.querySelector('[data-player-play]') as HTMLButtonElement;
+    const retry = fig.querySelector('[data-player-retry]') as HTMLButtonElement | null;
+    const label = fig.querySelector('[data-player-quality]') as HTMLElement | null;
     if (!frame || !video || !btn) return;
 
+    const hd = video.dataset.src || '';
+    const sd = video.dataset.srcSd || hd;
+    const hasHd = Boolean(hd) && hd !== sd;
+
     let started = false;
+    let upgraded = false;
+    let upgradeTimer = 0;
+
+    const setState = (s: string) => { frame.dataset.state = s; };
+
+    const setLabel = (text: string) => { if (label) label.textContent = text; };
+
+    // 换源但不断流：记住当前位置与播放状态
+    const swapTo = (src: string) => {
+      const at = video.currentTime;
+      const wasPlaying = !video.paused;
+      setState('loading');
+
+      const onMeta = () => {
+        if (at > 0) video.currentTime = at;
+        if (wasPlaying) video.play().catch(() => {});
+      };
+      video.addEventListener('loadedmetadata', onMeta, { once: true });
+
+      video.src = src;
+      video.load();
+    };
+
+    // 省流模式或弱网不升级
+    const canUpgrade = () => {
+      const conn = (navigator as any).connection;
+      if (!conn) return true;
+      if (conn.saveData) return false;
+      if (conn.effectiveType && /^(slow-2g|2g|3g)$/.test(conn.effectiveType)) return false;
+      return true;
+    };
+
+    const tryUpgrade = () => {
+      if (upgraded || !hasHd || !canUpgrade()) return;
+      upgraded = true;
+      swapTo(hd);
+      setLabel('MASTER · 1080p · H.264');
+    };
 
     const startPlayback = () => {
       if (started) return;
       started = true;
+      setState('loading');
 
-      const hd = video.dataset.src || '';
-      const sd = video.dataset.srcSd || hd;
-
-      // 先挂 720p，立刻能出画面
-      video.src = sd;
       video.controls = true;
+      video.src = sd;
       video.load();
 
-      const onCanPlay = () => {
-        video.removeEventListener('canplay', onCanPlay);
+      video.addEventListener('canplay', () => {
+        setState('playing');
         video.play().catch(() => {
-          // 自动播放被拦：保留控件让用户手动点
-          video.controls = true;
+          // 自动播放被拦：留控件让用户手动点
+          setState('paused');
         });
-        frame.classList.add('is-playing');
-      };
-
-      video.addEventListener('canplay', onCanPlay);
-
-      // 出错时回退
-      video.addEventListener('error', () => {
-        if (video.src !== hd && hd) {
-          video.src = hd;
-          video.load();
-          video.play().catch(() => {});
-        } else {
-          frame.classList.add('is-error');
-        }
+        // 起播顺畅 2.5 秒后再升级，避免和首帧缓冲抢带宽
+        if (hasHd) upgradeTimer = window.setTimeout(tryUpgrade, 2500);
       }, { once: true });
     };
 
+    const reset = () => {
+      window.clearTimeout(upgradeTimer);
+      started = false;
+      upgraded = false;
+      video.removeAttribute('src');
+      video.load();
+      setLabel('MASTER · 720p · H.264');
+      setState('idle');
+    };
+
+    // 缓冲中显示 spinner
+    video.addEventListener('waiting', () => {
+      if (started) setState('buffering');
+    });
+    video.addEventListener('playing', () => {
+      if (started) setState('playing');
+    });
+
+    // 出错：720p 挂了先试 1080p，都挂了才报错
+    video.addEventListener('error', () => {
+      if (upgraded) {
+        // 已经是 1080p 出的错，回退 720p
+        upgraded = false;
+        swapTo(sd);
+        setLabel('MASTER · 720p · H.264');
+        return;
+      }
+      if (hasHd && video.src !== hd) {
+        upgraded = true;
+        swapTo(hd);
+        return;
+      }
+      setState('error');
+    });
+
     btn.addEventListener('click', startPlayback);
+    retry?.addEventListener('click', () => {
+      reset();
+      startPlayback();
+    });
   });
 </script>

@@ -1,6 +1,8 @@
 @import './tokens.css';
 
-/* ---------- reset ---------- */
+/* ============================================================
+   1. RESET
+   ============================================================ */
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; padding: 0; }
 
@@ -47,18 +49,14 @@ ul, ol { list-style: none; }
   border-radius: 2px;
 }
 
-/* ---------- 版心 ---------- */
+/* ============================================================
+   2. 布局原语
+   ============================================================ */
 .wrap {
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
   padding-inline: var(--gutter);
-}
-
-/* 全出血：突破版心，制造"没有被框住"的感觉 */
-.bleed {
-  width: 100vw;
-  margin-inline-start: calc(50% - 50vw);
 }
 
 .section {
@@ -69,13 +67,23 @@ ul, ol { list-style: none; }
 }
 
 /* 节奏：三种不同的上下留白，避免"每段都一样" */
-.section--works  { position: relative; overflow: hidden; padding-block: calc(var(--nav-h) + clamp(3rem, 6vh, 5rem)) clamp(5rem, 11vh, 8rem); }
+.section--works  { padding-block: calc(var(--nav-h) + clamp(3rem, 6vh, 5rem)) clamp(5rem, 11vh, 8rem); }
 .section--motion { padding-block: calc(var(--nav-h) + clamp(2.5rem, 5vh, 4rem)) clamp(3rem, 6vh, 4.5rem); }
 .section--tools  { padding-block: calc(var(--nav-h) + clamp(2rem, 4vh, 3rem)) clamp(4rem, 9vh, 7rem); }
 
-.section--tight { padding-block: clamp(3rem, 6vh, 5rem); }
+/* 窄屏首屏已经撑满，作品区再顶 72px 导航高度会留出一片空洞 */
+@media (max-width: 700px) {
+  .section--works  { padding-block-start: clamp(2.5rem, 6vh, 4rem); }
+  .section--motion { padding-block-start: clamp(2rem, 5vh, 3rem); }
+  .section--tools  { padding-block-start: clamp(2rem, 5vh, 3rem); }
+}
 
-/* ---------- 排版原语 ---------- */
+/* 内容层浮于背景 canvas 之上 */
+.section, .hero, .foot { position: relative; z-index: 1; }
+
+/* ============================================================
+   3. 排版原语
+   ============================================================ */
 .mono {
   font-family: var(--f-mono);
   font-variant-numeric: tabular-nums;
@@ -97,11 +105,11 @@ ul, ol { list-style: none; }
   color: var(--muted);
 }
 
-/* 大标题：负字距是硬规则（实测所有高端站都是 -0.02 ~ -0.03em） */
+/* 西文大标题收紧；中文标题不收紧（汉字字面满格，负字距会露缝） */
 .display {
   font-family: var(--f-display);
   font-weight: 600;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.022em;
   line-height: var(--lh-tight);
 }
 
@@ -112,16 +120,14 @@ ul, ol { list-style: none; }
   line-height: var(--lh-snug);
 }
 
-/* ---------- 章节头：垂直堆叠（不是"编号左/标题右"的行内模板） ---------- */
+/* ============================================================
+   4. 章节头：kicker（编号 + 英文）与标题垂直堆叠
+   ============================================================ */
 .chapter {
   display: block;
+  position: relative;
   margin-bottom: clamp(2rem, 4vw, 3.5rem);
   scroll-margin-top: clamp(4rem, 7vh, 5.5rem);
-}
-
-/* kicker：编号大而淡（压在标题左下），英文小字缩进，不与标题同轴 */
-.chapter {
-  position: relative;
 }
 
 .chapter__kicker {
@@ -131,21 +137,21 @@ ul, ol { list-style: none; }
   margin-bottom: 0.75rem;
 }
 
-/* 编号：inline 小号，和英文标签同一行，不压标题 */
 .chapter__num {
   font-family: var(--f-display);
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--blue);
-  letter-spacing: 0;
   line-height: 1;
   flex-shrink: 0;
+  transition: color var(--dur-3) var(--ease-soft);
 }
 
 .chapter__en {
   font-family: var(--f-mono);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -155,7 +161,7 @@ ul, ol { list-style: none; }
   font-family: var(--f-cjk-display);
   font-size: var(--t-h2);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   line-height: var(--lh-snug);
   color: var(--ink);
 }
@@ -164,85 +170,20 @@ ul, ol { list-style: none; }
   .chapter__en { white-space: normal; }
 }
 
-/* ---------- 入场：整行上浮 + 淡入，不用逐字 ---------- */
-.reveal {
-  opacity: 0;
-  transform: translateY(16px);
-  transition:
-    opacity var(--dur-3) var(--ease-out-expo),
-    transform var(--dur-3) var(--ease-out-expo);
-  transition-delay: var(--d, 0ms);
-}
-.reveal.is-in {
-  opacity: 1;
-  transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; }
-}
-
-/* ---------- 页面切换：editorial 曲线 ---------- */
-@view-transition { navigation: auto; }
-
-::view-transition-old(root) { animation: vt-out 340ms var(--ease-editorial) both; }
-::view-transition-new(root) { animation: vt-in 520ms var(--ease-editorial) both; }
-
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-}
-
-/* ---------- 工具 ---------- */
-.sr-only {
-  position: absolute; width: 1px; height: 1px;
-  padding: 0; margin: -1px; overflow: hidden;
-  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-}
-
-/* 遮罩溶边：比圆角更高级的"取消边界" */
-.fade-bottom {
-  mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
-}
-
-
-
 /* ============================================================
-   底纹：剪辑台语汇（不是通用网格）
-   三个来源：胶片齿孔、安全框、时间刻度
-   全部极淡，只做"纸纹"，不抢内容
+   5. 背景与取景标记
    ============================================================ */
-
-/* --- 胶片齿孔：页面左右边缘的竖向穿孔带 --- */
-.sprocket {
+/* 单层 canvas：网格 + 鼠标形变。GPU 合成，滚动时零重绘 */
+.bg-canvas {
   position: fixed;
-  inset-block: 0;
-  width: 14px;
+  inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0px,
-    transparent 18px,
-    rgba(23, 21, 15, 0.055) 18px,
-    rgba(23, 21, 15, 0.055) 30px,
-    transparent 30px,
-    transparent 48px
-  );
-  opacity: 0.9;
+  width: 100%;
+  height: 100%;
 }
 
-.sprocket--left { left: 0; }
-.sprocket--right { right: 0; }
-
-@media (max-width: 900px) {
-  .sprocket { display: none; }
-}
-
-/* --- 安全框：首屏四角的取景标记（极淡） --- */
+/* 首屏四角的取景标记（极淡） */
 .frame-marks {
   position: absolute;
   inset: clamp(4.5rem, 8vh, 6rem) clamp(1rem, 4vw, 3rem) clamp(2rem, 5vh, 3.5rem);
@@ -255,7 +196,7 @@ ul, ol { list-style: none; }
   position: absolute;
   width: 18px;
   height: 18px;
-  border-color: rgba(23, 21, 15, 0.16);
+  border-color: rgba(15, 20, 32, 0.16);
   border-style: solid;
   border-width: 0;
 }
@@ -265,84 +206,43 @@ ul, ol { list-style: none; }
 .frame-marks span:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
 .frame-marks span:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
 
-/* --- 时间刻度：章节之间的细密刻度线，只在左侧 40px --- */
-.ticks {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 40px;
-  pointer-events: none;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(23, 21, 15, 0.13) 0px,
-    rgba(23, 21, 15, 0.13) 1px,
-    transparent 1px,
-    transparent 8px
-  );
-  mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-  opacity: 0.55;
-}
-
-/* 每第 5 条刻度加长（模拟秒刻度） */
-.ticks::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(23, 21, 15, 0.18) 0px,
-    rgba(23, 21, 15, 0.18) 1px,
-    transparent 1px,
-    transparent 40px
-  );
-  mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-}
-
-@media (max-width: 900px) {
-  .ticks { display: none; }
-}
-
-/* --- 内容层浮于底纹之上 --- */
-.section, .hero, .foot {
-  position: relative;
-  z-index: 1;
-}
-
-
 /* ============================================================
-   背景：单个 Canvas（网格 + WX 字母 + 鼠标形变）
-   为什么用 canvas：9 个 fixed 层 + 17 处 mask 会让滚动每帧重绘全屏，
-   一个 canvas 层 GPU 合成，零重绘。
+   6. 入场与页面切换
    ============================================================ */
+/* 整行上浮 + 淡入，不做逐字 */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity var(--dur-3) var(--ease-out-expo),
+    transform var(--dur-3) var(--ease-out-expo);
+  transition-delay: var(--d, 0ms);
+}
+.reveal.is-in { opacity: 1; transform: none; }
 
-.bg-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  width: 100%;
-  height: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
 }
 
-/* 内容浮于背景之上（WX 底纹 z-index 0） */
-.section, .hero, .foot { position: relative; z-index: 1; }
+/* 跨文档 View Transitions */
+@view-transition { navigation: auto; }
 
-/* 蓝色分隔区块 */
-.band { background: var(--blue); color: #fff; }
-.band--pale { background: var(--blue-pale); color: var(--ink); }
-.band--wash { background: var(--blue-wash); }
+::view-transition-old(root) { animation: vt-out 340ms var(--ease-editorial) both; }
+::view-transition-new(root) { animation: vt-in 520ms var(--ease-editorial) both; }
+
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
 
 /* ============================================================
-   交互反馈系统
+   7. 交互反馈系统
    三层：hover（桌面）/ press（点击）/ touch（移动端）
-   只用 transform / opacity / filter，不触发重排
+   只动 transform / opacity / filter，不触发重排
    ============================================================ */
-
 :root {
-  /* 导航高度：固定值，与 Nav.astro 的 padding 对齐 */
   --nav-h: 72px;
   --press-dur: 90ms;
   --press-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -350,95 +250,29 @@ ul, ol { list-style: none; }
   --hover-ease: cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
-/* ---------- 通用：可点元素的手感 ---------- */
+/* 通用：可点元素的手感 */
 a, button, [role="button"] {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+}
+
+/* 导航、按钮不选中；但邮箱、链接文字必须可选中，否则访客复制不了联系方式 */
+a, button {
   -webkit-user-select: none;
   user-select: none;
 }
-
-/* ============================================================
-   第一层：HOVER（仅桌面，有真实指针时）
-   ============================================================ */
-@media (hover: hover) and (pointer: fine) {
-
-  /* --- 文字链接：下划线从左扫入 --- */
-  .link-sweep {
-    position: relative;
-    display: inline-block;
-  }
-  .link-sweep::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -2px;
-    width: 100%;
-    height: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--hover-dur) var(--hover-ease);
-  }
-  .link-sweep:hover::after { transform: scaleX(1); }
-
-  /* --- 带箭头的链接：箭头右移 --- */
-  .link-arrow .arrow {
-    display: inline-block;
-    transition: transform var(--hover-dur) var(--hover-ease);
-  }
-  .link-arrow:hover .arrow { transform: translateX(4px); }
-
-  /* --- 媒体：光标跟随光斑（物理感，不花哨） --- */
-  .spotlight {
-    position: relative;
-    isolation: isolate;
-  }
-  .spotlight::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(
-      240px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(255, 255, 255, 0.16),
-      transparent 62%
-    );
-    opacity: 0;
-    transition: opacity var(--hover-dur) var(--hover-ease);
-    z-index: 2;
-    mix-blend-mode: soft-light;
-  }
-  .spotlight:hover::after { opacity: 1; }
-
-  /* --- 卡片：轻微上浮 + 图推近 --- */
-  .lift {
-    transition: transform var(--hover-dur) var(--hover-ease);
-    will-change: transform;
-  }
-  .lift:hover { transform: translateY(-3px); }
-
-  /* --- 磁性按钮（JS 驱动，CSS 只留过渡） --- */
-  .magnetic {
-    transition: transform 260ms var(--hover-ease);
-    will-change: transform;
-  }
+.foot__mail,
+.about__contact a,
+.prose__p,
+.about__p {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
-/* ============================================================
-   第二层：PRESS（点击 / 触摸按下）
-   按下瞬间必须有反馈，90ms 内完成
-   ============================================================ */
-
-/* 通用按下：轻微收缩 */
-.pressable:active,
+/* ---------- 第一层：PRESS（按下 90ms 内必须有反馈） ---------- */
 a:active,
 button:active {
   transition-duration: var(--press-dur) !important;
-}
-
-.pressable:active {
-  transform: scale(0.968);
 }
 
 /* 胶囊按钮按下：收缩 + 内阴影 */
@@ -446,9 +280,10 @@ button:active {
 .back:active,
 .pager__index:active,
 .lightbox__close:active,
-.work__cue:active {
+.work__cue:active,
+.player__retry:active {
   transform: scale(0.95);
-  box-shadow: inset 0 1px 4px rgba(23, 21, 15, 0.16);
+  box-shadow: inset 0 1px 4px rgba(15, 20, 32, 0.16);
 }
 
 /* 文字链接按下：颜色压深 */
@@ -467,31 +302,85 @@ a:not([class]):active,
   transition-duration: 50ms;
 }
 
-/* 作品卡按下：画面压暗 + 收缩 */
+/* 作品卡按下：画面压暗 + 收缩 + 标题变蓝 */
 .work__link:active .work__poster {
-  transform: scale(0.99);
-  filter: saturate(0.86) contrast(1.02) brightness(0.92);
-  transition-duration: 70ms;
+  transform: scale(0.985);
+  filter: brightness(0.92);
+  transition-duration: 80ms;
 }
-.work__link:active .work__title { color: var(--blue); }
+.work__link:active .work__title {
+  transform: translateX(1px) scale(0.99);
+  color: var(--blue);
+}
 
-/* 按下时的整块反馈（用于非链接的可点区域） */
+/* 非链接可点区域的整块反馈（JS 加 .is-pressing） */
 .is-pressing {
   transform: scale(0.972) !important;
   transition-duration: var(--press-dur) !important;
 }
 
-/* ============================================================
-   第三层：TOUCH（移动端）
-   ============================================================ */
+/* ---------- 第二层：HOVER（仅桌面，有真实指针时） ---------- */
+@media (hover: hover) and (pointer: fine) {
+  /* 作品卡：图推近 + 标题右移变蓝 + 时长由淡转实 + 标签跟随 */
+  .work__title {
+    transition: transform 380ms var(--ease-soft), color 260ms ease;
+  }
+  .work__link:hover .work__title {
+    transform: translateX(4px);
+    color: var(--blue);
+  }
 
-/* 触屏点击：模拟 hover 效果短暂出现 */
+  .work__dur {
+    transition: color 260ms ease, opacity 260ms ease;
+    opacity: 0.55;
+  }
+  .work__link:hover .work__dur {
+    opacity: 1;
+    color: var(--blue);
+  }
+
+  .work__tags {
+    transition: transform 380ms var(--ease-soft), color 260ms ease;
+  }
+  .work__link:hover .work__tags {
+    transform: translateX(2px);
+    color: var(--blue);
+  }
+
+  /* 章节编号：hover 时加深 */
+  .chapter:hover .chapter__num { color: var(--blue-deep); }
+
+  /* 导航链接：变色 + 英文小字上浮 */
+  .nav__link:hover { color: var(--blue); }
+  .nav__link-en {
+    transition: transform 320ms var(--ease-soft), opacity 260ms ease;
+  }
+  .nav__link:hover .nav__link-en {
+    transform: translateY(-1px);
+    opacity: 0.9;
+  }
+
+  /* Hero 播放按钮：图标右移 */
+  .hero__play svg { transition: transform 320ms var(--ease-soft); }
+  .hero__play:hover svg { transform: translateX(2px); }
+
+  /* 页脚邮箱 */
+  .foot__mail {
+    transition: color 260ms ease, border-color 260ms ease;
+  }
+  .foot__mail:hover {
+    color: var(--blue);
+    border-color: var(--blue);
+  }
+}
+
+/* ---------- 第三层：TOUCH（移动端） ---------- */
 @media (hover: none) {
-  /* 触屏卡片按下：图推近 + 去灰，给"我点到了"的确认 */
+  /* 触屏卡片按下：图推近 + 提饱和，给"我点到了"的确认 */
   .work__link:active .work__poster,
   .work__link.is-touched .work__poster {
     transform: scale(1.02);
-    filter: saturate(1.04) contrast(1.03) brightness(1);
+    filter: saturate(1.04) contrast(1.03);
     transition-duration: 120ms;
   }
 
@@ -503,22 +392,12 @@ a:not([class]):active,
     transform: none !important;
   }
 
-  /* 触屏按钮：按下反馈更明显 */
-  .pressable:active,
+  /* 触屏按钮按下反馈更明显 */
   .hero__play:active,
-  .back:active {
-    transform: scale(0.94);
-  }
+  .back:active { transform: scale(0.94); }
 }
 
-/* 手指划过（滑动）时的反馈：滚动中的元素轻微响应 */
-.is-swiping {
-  cursor: grabbing;
-}
-
-/* ============================================================
-   涟漪：从点击点扩散
-   ============================================================ */
+/* ---------- 涟漪：从点击点扩散 ---------- */
 .ripple-host {
   position: relative;
   overflow: hidden;
@@ -539,237 +418,21 @@ a:not([class]):active,
   to { transform: scale(1); opacity: 0; }
 }
 
-/* ============================================================
-   焦点环（键盘）
-   ============================================================ */
-:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
-}
-
-/* ============================================================
-   降级
-   ============================================================ */
-@media (prefers-reduced-motion: reduce) {
-  .pressable:active,
-  .hero__play:active,
-  .back:active,
-  .lift:hover,
-  .magnetic,
-  .is-pressing {
-    transform: none !important;
-  }
-  .ripple-ink { display: none; }
-}
-
-/* 展示级文字换行保护（gate 51） */
-h1, h2, h3, .hero__title, .chapter__title, .work__title {
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-
-/* ============================================================
-   排版精修（依据：Practical Typography / W3C clreq / MDN BCD 实测）
-   ============================================================ */
-
-/* --- 1. 断行：balance 只给短标题（Chromium 上限 6 行），正文用 pretty --- */
-h1, h2, .hero__title, .chapter__title {
-  text-wrap: balance;
-}
-
-p, li, .work__summary, .hero__lede, .prose__p {
-  text-wrap: pretty;
-}
-
-/* --- 2. 中西文混排：clreq 规定汉字与西文间 1/4 字宽间距，交给浏览器 --- */
-:lang(zh) {
-  text-autospace: normal;
-  line-break: strict;
-}
-
-/* --- 3. 标点挤压：normal 才是"挤压"，space-all 是"取消挤压"（之前写反了） --- */
-.prose__p, .about__p, .hero__lede, .work__summary {
-  text-spacing-trim: normal;
-}
-
-/* --- 4. 数字：等宽只给需要竖向对齐的地方，正文用比例数字 --- */
-.work__dur, .hero__stat dt, .foot__stat, time {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
-}
-
-p, li, .work__summary, .prose__p, .about__p, .hero__lede {
-  font-variant-numeric: proportional-nums;
-}
-
-/* --- 5. 中文正文行高 1.75（汉字字面满格，需更多呼吸）；西文段落 1.55 --- */
-body {
-  line-height: 1.75;
-}
-
-.prose__p, .about__p {
-  line-height: 1.78;
-  font-size: clamp(1rem, 1.05vw, 1.0625rem);
-}
-
-.work__summary {
-  line-height: 1.7;
-}
-
-/* --- 6. 字距分级：只有三处需要，其余归零 --- */
-/* 西文大标题收紧（中文标题不做，汉字字面满格，负字距只会露缝） */
-.display {
-  letter-spacing: -0.022em;
-}
-
-.hero__title {
-  letter-spacing: 0;
-}
-
-.chapter__title {
-  letter-spacing: 0;
-}
-
-.work__title {
-  letter-spacing: 0;
-}
-
-/* 唯一保留宽字距的地方：章节英文标签 */
-.chapter__en {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-/* --- 7. 连字：正文开，小字关（小字连字会糊） --- */
-body {
-  font-kerning: normal;
-  font-variant-ligatures: common-ligatures contextual;
-}
-
-.micro, .meta, .chapter__en, .work__dur, .nav__link-en {
-  font-variant-ligatures: none;
-}
-
-/* --- 8. text-box-trim：Chrome 133+ / Safari 18.2+，渐进增强 --- */
-.chapter__title,
-.hero__title,
-.work__title {
-  text-box-trim: trim-both;
-  text-box-edge: cap alphabetic;
-}
-
-/* --- 9. 光学边距：让引号与栏边视觉对齐 --- */
-.hero__lede {
-  margin-inline-start: -0.04em;
-}
-
-/* ============================================================
-   多层交互反馈（不只是发光）
-   每个可点元素 hover 时：位移 + 缩放 + 颜色 + 边框 + 光标标签
-   ============================================================ */
-
-/* --- 1. 作品卡：图片推近 + 标题位移 + 蓝色下划线生长 --- */
-@media (hover: hover) and (pointer: fine) {
-  .work__poster {
-    transition: transform 700ms var(--ease-soft);
-  }
-
-  .work__link:hover .work__poster {
-    transform: scale(1.04);
-  }
-
-  /* 标题轻微右移 + 变色 */
-  .work__title {
-    transition: transform 380ms var(--ease-soft), color 260ms ease;
-  }
-
-  .work__link:hover .work__title {
-    transform: translateX(4px);
-    color: var(--blue);
-  }
-
-  /* 时长数字从淡到实 */
-  .work__dur {
-    transition: color 260ms ease, opacity 260ms ease;
-    opacity: 0.55;
-  }
-
-  .work__link:hover .work__dur {
-    opacity: 1;
-    color: var(--blue);
-  }
-
-  /* 标签逐个上浮 */
-  .work__tags {
-    transition: transform 380ms var(--ease-soft), color 260ms ease;
-  }
-
-  .work__link:hover .work__tags {
-    transform: translateX(2px);
-    color: var(--blue);
-  }
-
-  /* --- 2. 章节标题：hover 时编号水印变实 --- */
-  .chapter:hover .chapter__num {
-    color: var(--blue-deep);
-  }
-
-  .chapter__num {
-    transition: color 420ms var(--ease-soft);
-  }
-
-  /* --- 3. 导航链接：下划线 + 字母上移 --- */
-  .nav__link:hover {
-    color: var(--blue);
-  }
-
-  .nav__link-en {
-    transition: transform 320ms var(--ease-soft), opacity 260ms ease;
-  }
-
-  .nav__link:hover .nav__link-en {
-    transform: translateY(-1px);
-    opacity: 0.9;
-  }
-
-  /* --- 4. 播放按钮：放大 + 阴影扩散 + 图标右移 --- */
-  .hero__play svg {
-    transition: transform 320ms var(--ease-soft);
-  }
-
-  .hero__play:hover svg {
-    transform: translateX(2px);
-  }
-
-  /* --- 5. 页脚邮箱：下划线加粗 + 箭头位移 --- */
-  .foot__mail {
-    transition: color 260ms ease, border-color 260ms ease;
-  }
-
-  .foot__mail:hover {
-    color: var(--blue);
-    border-color: var(--blue);
-  }
-}
-
-/* --- 6. 点击时的多通道反馈 --- */
-.work__link:active .work__poster {
-  transform: scale(0.985);
-  filter: brightness(0.92);
-  transition-duration: 80ms;
-}
-
-.work__link:active .work__title {
-  transform: translateX(1px) scale(0.99);
-}
-
-/* --- 7. 光标形态：可点元素显示 pointer，图片区显示 grab --- */
+/* ---------- 光标形态 ---------- */
 .work__link { cursor: pointer; }
 .hero__visual { cursor: default; }
 .hero__play { cursor: pointer; }
 
+/* ---------- 降级 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hero__play:active,
+  .back:active,
+  .is-pressing { transform: none !important; }
+  .ripple-ink { display: none; }
+}
+
 /* ============================================================
-   滚动进度条：顶部 2px，随滚动增长
+   8. 滚动进度条：顶部 2px，随滚动增长
    ============================================================ */
 .scroll-progress {
   position: fixed;
@@ -787,3 +450,72 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .scroll-progress { display: none; }
 }
+
+/* ============================================================
+   9. 排版精修
+   ============================================================ */
+/* 展示级文字换行保护 */
+h1, h2, h3, .hero__title, .chapter__title, .work__title {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* 断行：balance 只给短标题，正文用 pretty */
+h1, h2, .hero__title, .chapter__title { text-wrap: balance; }
+p, li, .work__summary, .hero__lede, .prose__p { text-wrap: pretty; }
+
+/* 中西文混排与标点挤压（clreq） */
+:lang(zh) {
+  text-autospace: normal;
+  line-break: strict;
+}
+
+.prose__p, .about__p, .hero__lede, .work__summary {
+  text-spacing-trim: normal;
+}
+
+/* 数字：等宽只给需要竖向对齐的地方，正文用比例数字 */
+.work__dur, .hero__stat dt, .foot__stat, time {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+p, li, .work__summary, .prose__p, .about__p, .hero__lede {
+  font-variant-numeric: proportional-nums;
+}
+
+/* 中文正文行高 1.75（汉字字面满格，需更多呼吸） */
+body { line-height: 1.75; }
+
+.prose__p, .about__p {
+  line-height: 1.78;
+  font-size: clamp(1rem, 1.05vw, 1.0625rem);
+}
+
+.work__summary { line-height: 1.7; }
+
+/* 字距分级：只有章节英文标签保留宽字距 */
+.hero__title,
+.chapter__title,
+.work__title { letter-spacing: 0; }
+
+/* 连字：正文开，小字关（小字连字会糊） */
+body {
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+.micro, .meta, .chapter__en, .work__dur, .nav__link-en {
+  font-variant-ligatures: none;
+}
+
+/* text-box-trim：Chrome 133+ / Safari 18.2+，渐进增强 */
+.chapter__title,
+.hero__title,
+.work__title {
+  text-box-trim: trim-both;
+  text-box-edge: cap alphabetic;
+}
+
+/* 光学边距：让首字与栏边视觉对齐 */
+.hero__lede { margin-inline-start: -0.04em; }

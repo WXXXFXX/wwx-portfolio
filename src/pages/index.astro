@@ -9,7 +9,7 @@ import { works, aeWorks, tc } from '../data/works';
 
 ---
 
-<BaseLayout title="WWX —— 剪辑 / 后期">  <Nav />
+<BaseLayout title="WWX —— 剪辑 / 后期" preloadHeroPoster>  <Nav />
 
   <main id="main">
     <Hero />
@@ -161,24 +161,25 @@ import { works, aeWorks, tc } from '../data/works';
 
   <script>
   // ---------- hover sprite 逐帧播放 ----------
+  // 雪碧图 6×6 = 36 帧，hover / 键盘 focus 时逐帧播放
   const FRAMES = 36;
   const COLS = 6;
   const FPS = 12;
 
-  type SpriteEl = HTMLElement & { __spriteReady?: boolean; __spriteTimer?: number };
+  type SpriteEl = HTMLElement & { __spriteReady?: boolean };
 
-  const attachSprite = (frame: HTMLElement) => {
-    const el = frame.querySelector('.card__sprite') as SpriteEl | null;
+  const attachSprite = (media: HTMLElement) => {
+    const el = media.querySelector('.work__sprite') as SpriteEl | null;
     if (!el || el.__spriteReady) return;
 
     const url = el.dataset.sprite;
     if (!url) return;
 
     let frameIdx = 0;
-    let timer = 0;
     let raf = 0;
     let last = 0;
 
+    // 百分比定位：第 c 列的偏移 = c / (COLS - 1)
     const paint = () => {
       const col = frameIdx % COLS;
       const row = Math.floor(frameIdx / COLS);
@@ -194,12 +195,10 @@ import { works, aeWorks, tc } from '../data/works';
       raf = requestAnimationFrame(loop);
     };
 
-    const media = frame.closest('.work__media') as HTMLElement | null;
-
     const start = () => {
       if (raf) return;
       if (!el.classList.contains('is-ready')) return;
-      if (media) media.classList.add('is-previewing');
+      media.classList.add('is-previewing');
       last = 0;
       raf = requestAnimationFrame(loop);
     };
@@ -209,30 +208,77 @@ import { works, aeWorks, tc } from '../data/works';
       raf = 0;
       frameIdx = 0;
       paint();
-      if (media) media.classList.remove('is-previewing');
+      media.classList.remove('is-previewing');
     };
 
-    // 预加载
-    const img = new Image();
-    img.onload = () => {
-      el.__spriteReady = true;
-      el.classList.add('is-ready');
-      paint();
+    // 懒加载：进入视口附近才拉雪碧图，不在首屏抢带宽
+    const load = () => {
+      const img = new Image();
+      img.onload = () => {
+        // 关键：背景图必须在这里挂上，CSS 里只有尺寸没有图
+        el.style.backgroundImage = `url("${url}")`;
+        el.__spriteReady = true;
+        el.classList.add('is-ready');
+        paint();
+      };
+      img.onerror = () => {
+        // 雪碧图缺失时静默降级：保持海报，不报错
+        el.dataset.sprite = '';
+      };
+      img.src = url;
     };
-    img.src = url;
 
-    frame.addEventListener('mouseenter', start);
-    frame.addEventListener('mouseleave', stop);
-    frame.addEventListener('focusin', start);
-    frame.addEventListener('focusout', stop);
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            io.disconnect();
+            load();
+            break;
+          }
+        }
+      },
+      { rootMargin: '300px 0px' }
+    );
+    io.observe(media);
+
+    media.addEventListener('pointerenter', start);
+    media.addEventListener('pointerleave', stop);
+    media.addEventListener('focusin', start);
+    media.addEventListener('focusout', stop);
   };
 
   const init = () => {
-    document.querySelectorAll('[data-work] .card__frame').forEach((f) => attachSprite(f as HTMLElement));
+    // 触屏没有 hover，雪碧图用不上，直接跳过，省 2.6MB
+    if (window.matchMedia('(hover: none)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('[data-work] .work__media').forEach((m) => attachSprite(m as HTMLElement));
+  };
+
+  // 海报加载失败兜底：露出标题与"素材缺失"，而不是一块空白
+  const initPosterFallback = () => {
+    document.querySelectorAll('.work__poster').forEach((img) => {
+      const el = img as HTMLImageElement;
+      if (el.dataset.fallbackBound === '1') return;
+      el.dataset.fallbackBound = '1';
+      el.addEventListener('error', () => {
+        const media = el.closest('.work__media');
+        media?.classList.add('is-missing');
+        el.remove();
+      });
+      // 已经在脚本执行前失败过的情况
+      if (el.complete && el.naturalWidth === 0) {
+        el.dispatchEvent(new Event('error'));
+      }
+    });
   };
 
   init();
-  document.addEventListener('astro:page-load', init);
+  initPosterFallback();
+  document.addEventListener('astro:page-load', () => {
+    init();
+    initPosterFallback();
+  });
 </script>
 </BaseLayout>
 
@@ -294,7 +340,7 @@ import { works, aeWorks, tc } from '../data/works';
     position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: var(--r);
+    border-radius: var(--r-frame);
     background: var(--screen);
   }
 
