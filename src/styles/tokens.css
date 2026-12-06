@@ -77,8 +77,10 @@
   --gutter: clamp(1.25rem, 5vw, 5rem);
   --container: 88rem;
 
-  /* --- 圆角 --- */
-  --r-frame: 2px;         /* 所有视频画框统一 2px：屏幕就是屏幕，不做卡片感 */
+  /* --- 圆角：Apple 标尺（12 / 18 / 22），按画框体量分档 --- */
+  --r-frame: 18px;        /* 作品卡 / AE 画框：卡片档 */
+  --r-stage: 22px;        /* hero 主视觉 / 详情页播放器 / lightbox：大面板档 */
+  --r-chip: 12px;         /* 小组件档 */
   --r-xs: 4px;
   --r-s: 6px;
   --r: 8px;
@@ -86,20 +88,19 @@
   --r-xl: 16px;
   --r-full: 9999px;
 
-  /* --- 阴影：偏蓝的柔和投影 --- */
+  /* --- 阴影：苹果量级 —— 几乎看不见，靠留白和对比建立层级 --- */
   --shadow-xs: 0 0 0 1px var(--ring);
   --shadow-s:
     0 0 0 1px var(--ring),
-    0 1px 2px rgba(15, 20, 32, 0.04),
-    0 4px 12px -6px rgba(57, 100, 254, 0.08);
+    0 1px 2px rgba(15, 20, 32, 0.04);
   --shadow-m:
     0 0 0 1px var(--ring),
     0 2px 4px rgba(15, 20, 32, 0.04),
-    0 12px 32px -16px rgba(57, 100, 254, 0.16);
+    0 8px 24px -12px rgba(15, 20, 32, 0.08);
   --shadow-l:
     0 0 0 1px var(--ring),
     0 4px 8px rgba(15, 20, 32, 0.04),
-    0 24px 56px -24px rgba(57, 100, 254, 0.20);
+    0 24px 56px -24px rgba(15, 20, 32, 0.14);
 
   --inset-hi: inset 0 1px 1px rgba(255, 255, 255, 0.95),
               inset 0 -1px 1px rgba(15, 20, 32, 0.04);

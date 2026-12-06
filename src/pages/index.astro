@@ -18,7 +18,7 @@ import { works, aeWorks, tc } from '../data/works';
     <section class="section section--works works" id="works">
       <WxWatermark />
       <div class="wrap">
-        <div class="chapter reveal">
+        <div class="chapter">
           <div class="chapter__kicker">
             <span class="chapter__num">01</span>
             <span class="chapter__en">SELECTED WORKS</span>
@@ -35,7 +35,7 @@ import { works, aeWorks, tc } from '../data/works';
     <!-- ================= AE / 包装 ================= -->
     <section class="section section--motion ae" aria-labelledby="ae-title">
       <div class="wrap">
-        <div class="chapter reveal">
+        <div class="chapter">
           <div class="chapter__kicker">
             <span class="chapter__num">02</span>
             <span class="chapter__en">MOTION GRAPHICS</span>
@@ -45,7 +45,7 @@ import { works, aeWorks, tc } from '../data/works';
 
         <div class="ae__grid">
           {aeWorks.map((ae) => (
-            <figure class="ae__item reveal">
+            <figure class="ae__item">
               <div class="ae__frame" data-ae>
                 <video
                   poster={`/media/${ae.slug}-poster.jpg`}
@@ -58,7 +58,7 @@ import { works, aeWorks, tc } from '../data/works';
                 ></video>
                 <span class="ae__dur mono">{tc(ae.duration)}</span>
                 <span class="ae__play" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
                     <path d="M8 5v14l11-7z" />
                   </svg>
                 </span>
@@ -76,7 +76,7 @@ import { works, aeWorks, tc } from '../data/works';
     <!-- ================= 能力 ================= -->
     <section class="section section--tools skills" aria-labelledby="skills-title">
       <div class="wrap">
-        <div class="chapter reveal">
+        <div class="chapter">
           <div class="chapter__kicker">
             <span class="chapter__num">03</span>
             <span class="chapter__en">TOOLKIT</span>
@@ -85,7 +85,7 @@ import { works, aeWorks, tc } from '../data/works';
         </div>
 
         <div class="skills__grid">
-          <div class="skills__col reveal">
+          <div class="skills__col">
             <p class="micro">剪辑 / EDIT</p>
             <ul class="skills__list">
               <li>Premiere Pro</li>
@@ -93,7 +93,7 @@ import { works, aeWorks, tc } from '../data/works';
               <li>Final Cut Pro</li>
             </ul>
           </div>
-          <div class="skills__col reveal" style="--d:80ms">
+          <div class="skills__col" style="--d:80ms">
             <p class="micro">动效 / MOTION</p>
             <ul class="skills__list">
               <li>After Effects</li>
@@ -101,7 +101,7 @@ import { works, aeWorks, tc } from '../data/works';
               <li>AI 生成素材整合</li>
             </ul>
           </div>
-          <div class="skills__col reveal" style="--d:160ms">
+          <div class="skills__col" style="--d:160ms">
             <p class="micro">声音 / SOUND</p>
             <ul class="skills__list">
               <li>Audition</li>
@@ -109,7 +109,7 @@ import { works, aeWorks, tc } from '../data/works';
               <li>配乐节奏对位</li>
             </ul>
           </div>
-          <div class="skills__col reveal" style="--d:240ms">
+          <div class="skills__col" style="--d:240ms">
             <p class="micro">拍摄 / SHOOT</p>
             <ul class="skills__list">
               <li>航拍 / 稳定器</li>
@@ -288,7 +288,7 @@ import { works, aeWorks, tc } from '../data/works';
 
   .works__grid {
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: clamp(2rem, 4vw, 3.5rem) clamp(1.5rem, 2.5vw, 2.5rem);
     align-items: start;
   }

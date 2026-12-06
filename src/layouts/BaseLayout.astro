@@ -85,7 +85,52 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
       window.addEventListener('resize', onScroll, { passive: true });
       updateProgress();
 
-      // ---------- 入场 ----------
+      // ---------- 滚动驱动（scrubbed）----------
+      // 苹果的核心手法：滚动条就是播放头。进度是滚动位置的纯函数，
+      // 往回滚会倒放 —— 这与「滚到就播一次」的 triggered 淡入是两种东西。
+      const scrubReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let sraf = 0;
+
+      const updateScrub = () => {
+        sraf = 0;
+        const vh = window.innerHeight;
+
+        // hero 主视觉：整页最顶部 60vh 的滚动行程内，从满屏收成圆角卡片
+        const hero = document.querySelector('[data-scrub-hero]') as HTMLElement | null;
+        if (hero) {
+          const hp = Math.min(1, Math.max(0, window.scrollY / (vh * 0.6)));
+          hero.style.setProperty('--p', hp.toFixed(4));
+        }
+
+        // 作品卡 / 章节：进入视口的过程映射 0→1，可逆
+        document.querySelectorAll('[data-scrub]').forEach((el) => {
+          const node = el as HTMLElement;
+          const r = node.getBoundingClientRect();
+          const start = vh;
+          const end = vh * 0.42;
+          const p = Math.min(1, Math.max(0, (start - r.top) / (start - end)));
+          node.style.setProperty('--p', p.toFixed(4));
+        });
+      };
+
+      const onScrub = () => {
+        if (!sraf) sraf = requestAnimationFrame(updateScrub);
+      };
+
+      if (scrubReduced) {
+        // 减弱动效：直接落到终态，不做位移
+        document.querySelectorAll('[data-scrub], [data-scrub-hero]').forEach((el) => {
+          (el as HTMLElement).style.setProperty('--p', '1');
+        });
+      } else {
+        window.addEventListener('scroll', onScrub, { passive: true });
+        window.addEventListener('resize', onScrub, { passive: true });
+        updateScrub();
+      }
+
+      // ---------- 入场：只留 hero 标题一次编排 ----------
+      // 页面其余内容「就在那儿」。19 处滚动淡入已全部移除 ——
+      // 滚动触发式淡入是可逆的滚动驱动动效的廉价替代品，页面永远不安静。
       const io = new IntersectionObserver(
         (entries) => {
           for (const e of entries) {
@@ -95,16 +140,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
             }
           }
         },
-        { rootMargin: '0px 0px -12% 0px', threshold: 0.08 }
+        { threshold: 0.01 }
       );
 
-      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+      document.querySelectorAll('.hero__line').forEach((el) => io.observe(el));
 
 
 
 
   // ============================================================
-  //  交互反馈：hover 光斑 / 磁性按钮 / 涟漪 / 触摸
+  //  交互反馈
+  //  只保留触屏按压反馈。磁性按钮 / 涟漪 / 全局按压态已移除：
+  //  苹果的动效语言里没有这三个，且它们让每个按钮都在表演。
   // ============================================================
 
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -130,9 +177,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     const CELL = 28;          // 网格间距
     const INFLUENCE = 240;    // 鼠标影响半径
     const PUSH = 44;          // 最大位移
-    // 网格是"坐标纸"，不是内容：压到不干扰阅读的强度
-    const COLOR_LINE = 'rgba(57, 100, 254, 0.10)';
-    const COLOR_NEAR = 'rgba(57, 100, 254, 0.26)';
+    // 网格是"坐标纸"，不是内容：压到不干扰阅读的强度。
+    // 与 WX 方块底纹叠加时视觉噪音相加，两层都要各自够淡。
+    const COLOR_LINE = 'rgba(57, 100, 254, 0.065)';
+    const COLOR_NEAR = 'rgba(57, 100, 254, 0.18)';
 
     let W = 0, H = 0, dpr = 1;
     let cols = 0, rows = 0;
@@ -321,53 +369,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     setTimeout(() => { if (!reduce) start(); }, 300);
   };
 
-  // ---------- 2. 磁性按钮 ----------
-  const initMagnetic = () => {
-    document.querySelectorAll('[data-magnetic]').forEach((el) => {
-      const node = el as HTMLElement;
-      if (node.dataset.magBound === '1') return;
-      node.dataset.magBound = '1';
-      if (!canHover || prefersReduced) return;
-
-      const strength = Number(node.dataset.magnetic) || 6;
-
-      node.addEventListener('pointermove', (e) => {
-        const r = node.getBoundingClientRect();
-        const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-        const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-        node.style.transform = `translate(${dx * strength}px, ${dy * strength}px)`;
-      }, { passive: true });
-
-      node.addEventListener('pointerleave', () => {
-        node.style.transform = '';
-      });
-    });
-  };
-
-  // ---------- 3. 涟漪 ----------
-  const initRipple = () => {
-    document.querySelectorAll('[data-ripple]').forEach((el) => {
-      const node = el as HTMLElement;
-      if (node.dataset.ripBound === '1') return;
-      node.dataset.ripBound = '1';
-      node.classList.add('ripple-host');
-      if (prefersReduced) return;
-
-      node.addEventListener('pointerdown', (e) => {
-        const r = node.getBoundingClientRect();
-        const size = Math.max(r.width, r.height) * 2.2;
-        const ink = document.createElement('span');
-        ink.className = 'ripple-ink';
-        ink.style.width = size + 'px';
-        ink.style.height = size + 'px';
-        ink.style.left = e.clientX - r.left - size / 2 + 'px';
-        ink.style.top = e.clientY - r.top - size / 2 + 'px';
-        node.appendChild(ink);
-        setTimeout(() => ink.remove(), 640);
-      });
-    });
-  };
-
   // ---------- 4. 触摸反馈（移动端"划过"与"点中"） ----------
   const initTouch = () => {
     if (canHover) return;
@@ -391,27 +392,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     });
   };
 
-  // ---------- 5. 全局按下态（非链接的可点区域） ----------
-  const initPress = () => {
-    document.querySelectorAll('[data-press]').forEach((el) => {
-      const node = el as HTMLElement;
-      if (node.dataset.pressBound === '1') return;
-      node.dataset.pressBound = '1';
-
-      node.addEventListener('pointerdown', () => node.classList.add('is-pressing'));
-      const up = () => node.classList.remove('is-pressing');
-      node.addEventListener('pointerup', up);
-      node.addEventListener('pointerleave', up);
-      node.addEventListener('pointercancel', up);
-    });
-  };
-
   const initAll = () => {
     initBgCanvas();
-    initMagnetic();
-    initRipple();
     initTouch();
-    initPress();
   };
 
   initAll();
@@ -432,7 +415,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     color: var(--paper);
     font-family: var(--f-mono);
     font-size: var(--t-meta);
-    transition: top var(--dur-2) var(--ease-out-expo);
+    transition: transform var(--dur-2) var(--ease-out-expo);
   }
-  .skip:focus { top: 1rem; }
+  .skip:focus { transform: translateY(calc(1rem + 100px)); }
 </style>

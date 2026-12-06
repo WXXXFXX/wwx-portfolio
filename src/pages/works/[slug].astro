@@ -32,7 +32,7 @@ const mediaLabel = 'MASTER · 720p · H.264';
     <div class="wrap">
       <!-- 返回 + 面包屑 -->
       <div class="navrow">
-        <a href="/#works" class="back" data-ripple data-magnetic="4" aria-label="返回作品列表">
+        <a href="/#works" class="back" aria-label="返回作品列表">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none"
                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"/>
@@ -74,7 +74,7 @@ const mediaLabel = 'MASTER · 720p · H.264';
             aria-label={`${work.title} 成片`}
           ></video>
 
-          <button class="player__play" type="button" data-ripple data-magnetic="5" data-player-play
+          <button class="player__play" type="button" data-player-play
                   aria-label={`播放 ${work.title}`}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
               <path d="M8 5v14l11-7z" />
@@ -269,7 +269,7 @@ const mediaLabel = 'MASTER · 720p · H.264';
     aspect-ratio: 16 / 9;
     overflow: hidden;
     background: var(--screen);
-    border-radius: var(--r-frame);
+    border-radius: var(--r-stage);
   }
 
   .player__video {

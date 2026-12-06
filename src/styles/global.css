@@ -209,19 +209,22 @@ ul, ol { list-style: none; }
 /* ============================================================
    6. 入场与页面切换
    ============================================================ */
-/* 整行上浮 + 淡入，不做逐字 */
-.reveal {
+/* 唯一的一次编排入场：hero 标题逐行从遮罩后升起。
+   其余内容不做滚动淡入 —— 滚动触发式淡入（triggered）与苹果的滚动驱动（scrubbed）
+   是两种东西：前者滚过去播一次、滚回来不倒放，且让页面永远不安静。 */
+.hero__line {
   opacity: 0;
-  transform: translateY(16px);
+  transform: translateY(0.6em);
   transition:
     opacity var(--dur-3) var(--ease-out-expo),
-    transform var(--dur-3) var(--ease-out-expo);
+    transform var(--dur-4) var(--ease-out-expo);
   transition-delay: var(--d, 0ms);
 }
-.reveal.is-in { opacity: 1; transform: none; }
+.hero__line.is-in { opacity: 1; transform: none; }
+.hero__line--indent { transition-delay: 110ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; }
+  .hero__line { opacity: 1; transform: none; transition: none; }
 }
 
 /* 跨文档 View Transitions */
@@ -313,12 +316,6 @@ a:not([class]):active,
   color: var(--blue);
 }
 
-/* 非链接可点区域的整块反馈（JS 加 .is-pressing） */
-.is-pressing {
-  transform: scale(0.972) !important;
-  transition-duration: var(--press-dur) !important;
-}
-
 /* ---------- 第二层：HOVER（仅桌面，有真实指针时） ---------- */
 @media (hover: hover) and (pointer: fine) {
   /* 作品卡：图推近 + 标题右移变蓝 + 时长由淡转实 + 标签跟随 */
@@ -397,27 +394,6 @@ a:not([class]):active,
   .back:active { transform: scale(0.94); }
 }
 
-/* ---------- 涟漪：从点击点扩散 ---------- */
-.ripple-host {
-  position: relative;
-  overflow: hidden;
-}
-
-.ripple-ink {
-  position: absolute;
-  border-radius: 50%;
-  transform: scale(0);
-  background: currentColor;
-  opacity: 0.14;
-  pointer-events: none;
-  animation: ripple-out 600ms var(--hover-ease) forwards;
-  z-index: 3;
-}
-
-@keyframes ripple-out {
-  to { transform: scale(1); opacity: 0; }
-}
-
 /* ---------- 光标形态 ---------- */
 .work__link { cursor: pointer; }
 .hero__visual { cursor: default; }
@@ -426,9 +402,7 @@ a:not([class]):active,
 /* ---------- 降级 ---------- */
 @media (prefers-reduced-motion: reduce) {
   .hero__play:active,
-  .back:active,
-  .is-pressing { transform: none !important; }
-  .ripple-ink { display: none; }
+  .back:active { transform: none; }
 }
 
 /* ============================================================

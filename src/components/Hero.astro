@@ -22,8 +22,8 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
       <span class="hero__line hero__line--indent">重新排列</span>
     </h1>
 
-    <!-- 主视觉：全出血静帧，向上压住标题下缘 -->
-    <figure class="hero__visual">
+    <!-- 主视觉：起始满出血，随滚动收成圆角卡片（滚动驱动，可逆） -->
+    <figure class="hero__visual" data-scrub-hero>
       <video
         class="hero__video"
         data-src-hd="/media/showreel-new-1080.mp4?v=4"
@@ -40,7 +40,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
       ></video>
       <span class="hero__visual-veil" aria-hidden="true"></span>
 
-      <button class="hero__play" type="button" data-screen-open data-magnetic="5" data-ripple aria-label="展开播放 showreel">
+      <button class="hero__play" type="button" data-screen-open aria-label="展开播放 showreel">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
           <path d="M8 5v14l11-7z" />
         </svg>
@@ -126,23 +126,43 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     color: var(--blue);
   }
 
-  /* ---------- 主视觉：全出血 + 压住标题 ---------- */
+  /* ---------- 主视觉：滚动驱动，从满出血收成圆角卡片 ----------
+     --p 由 BaseLayout 的滚动监听写入：0 = 页面顶端，1 = 滚过 60vh。
+     进度是滚动位置的纯函数，所以往回滚会倒放 —— 滚动条就是播放头。
+     只动 transform / border-radius，不触发重排。
+
+     满出血用 100vw + 负 margin 抵消滚动条宽度：
+     裸 100vw 含滚动条宽度会溢出，所以减去 scrollbar 宽度。 */
   .hero__visual {
     position: relative;
     z-index: 1;
-    /* 全出血：用负 margin 突破版心，不用 100vw（100vw 含滚动条宽度会溢出） */
     width: calc(100% + var(--gutter) * 2);
     margin-inline: calc(var(--gutter) * -1);
     aspect-ratio: 16 / 5.6;
     overflow: hidden;
     background: var(--paper-3);
+    /* 圆角随滚动长出来：0 → 22px */
+    border-radius: calc(var(--r-stage) * var(--p, 0));
+    /* 同步向内收，露出纸面 */
+    transform: scale(calc(1 - 0.045 * var(--p, 0)));
+    transform-origin: center top;
+    will-change: transform, border-radius;
   }
 
-  @media (min-width: 900px) {
+  /* 版心（88rem）窄于视口时，版心两侧还有余量 —— 负 margin 补上它，否则贴不到边 */
+  @media (min-width: 1408px) {
+    .hero__visual {
+      width: 100vw;
+      margin-inline: calc((100vw - 100%) / -2);
+    }
+  }
+
+  @media (min-width: 900px) and (max-width: 1407px) {
     .hero__visual {
       /* 大屏时右侧留白，图向左顶满，形成不对称 */
       width: calc(100% + var(--gutter));
       margin-inline: calc(var(--gutter) * -1) 0;
+      transform-origin: left top;
     }
   }
 
@@ -154,17 +174,16 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     filter: saturate(0.96) contrast(1.02);
   }
 
-  /* 底部溶进纸色，取消硬边界 */
+  /* 左侧轻微溶边，帮助标题与画面过渡。
+     底部溶边已移除：圆角卡片形态下，底部渐隐会与圆角边界冲突。 */
   .hero__visual-veil {
     position: absolute;
     inset: 0;
-    background:
-      linear-gradient(to bottom, transparent 58%, var(--paper) 100%),
-      linear-gradient(to right, rgba(247, 249, 252, 0.2) 0%, transparent 22%);
+    background: linear-gradient(to right, rgba(247, 249, 252, 0.2) 0%, transparent 22%);
     pointer-events: none;
   }
 
-  /* 播放按钮：贴右下，圆角胶囊 */
+  /* 播放按钮：贴右下，圆角胶囊。苹果式 hover：只变色 + 极轻位移，不弹跳 */
   .hero__play {
     position: absolute;
     right: clamp(1rem, 3vw, 2.5rem);
@@ -175,19 +194,15 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     padding: 0.7rem 1.15rem 0.7rem 0.95rem;
     border-radius: var(--r-full);
     background: var(--blue);
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(57, 100, 254, 0.28),
-                0 12px 32px -12px rgba(57, 100, 254, 0.42);
-    transition: transform var(--dur-3) var(--ease-soft),
-                background var(--dur-2) ease,
-                box-shadow var(--dur-2) ease;
+    color: var(--pure);
+    box-shadow: 0 1px 2px rgba(15, 20, 32, 0.12);
+    transition: transform var(--dur-1) var(--ease-out-expo),
+                background var(--dur-1) ease;
   }
 
   .hero__play:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     background: var(--blue-deep);
-    box-shadow: 0 4px 14px rgba(57, 100, 254, 0.34),
-                0 16px 40px -12px rgba(57, 100, 254, 0.5);
   }
 
   .hero__play-txt {
@@ -387,7 +402,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     width: 100%;
     aspect-ratio: 16 / 9;
     background: #000;
-    border-radius: var(--r-frame);
+    border-radius: var(--r-stage);
     display: block;
     box-shadow: 0 32px 80px -32px rgba(0, 0, 0, 0.6);
   }
