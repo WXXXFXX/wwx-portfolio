@@ -1,0 +1,300 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { works } from '../data/works';
+
+const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
+---
+
+<BaseLayout title="关于 · WWX" description="WWX —— 剪辑师 / 后期。剪辑不是挑选镜头，是决定观众什么时候呼吸。">  <Nav current="ABOUT" />
+
+  <main id="main" class="about">
+    <div class="wrap">
+      <header class="about__head">
+        <p class="about__eyebrow mono reveal">ABOUT / 关于</p>
+        <h1 class="about__title cjk-display reveal" style="--d:60ms">
+          剪辑不是挑选镜头，<br />是决定观众什么时候呼吸。
+        </h1>
+        <p class="about__sub display reveal" style="--d:120ms">
+          Editing is not choosing shots — it is deciding when the audience breathes.
+        </p>
+      </header>
+
+      <div class="about__body">
+        <div class="about__col reveal">
+          <p class="about__p">
+            我是 WWX，一名剪辑师。从 2021 年开始剪片，到现在独立完成 7 部成片和
+            累计约 {totalMin} 分钟。
+          </p>
+          <p class="about__p">
+            我的工作方式偏「结构先行」：拿到素材先不看画面，先把素材按情绪和事件重新排一遍，
+            用手写卡片排出结构，再进时间线。因为我认为剪辑的本质不是「挑最好看的镜头」，
+            而是「决定观众在哪一秒产生什么感受」。
+          </p>
+          <p class="about__p">
+            我擅长处理三类问题：一是非线性叙事（如何让观众困惑但不迷失）；
+            二是实拍与 AI 生成素材的缝合（如何让两种质感在同一个镜头语言里成立）；
+            三是声音先行的剪辑（如何用声音制造画面还没给出的信息）。
+          </p>
+          <p class="about__p">
+            我也做动效包装和航拍，但那些是工具，不是身份。我的身份是剪辑师。
+          </p>
+        </div>
+
+        <aside class="about__side reveal" style="--d:100ms">
+          <div class="about__block">
+            <p class="micro">数据 / NUMBERS</p>
+            <dl class="about__stats">
+              <div class="about__stat">
+                <dt class="about__stat-k">独立成片</dt>
+                <dd class="about__stat-v mono">{works.length}</dd>
+              </div>
+              <div class="about__stat">
+                <dt class="about__stat-k">累计时长</dt>
+                <dd class="about__stat-v mono">{totalMin}<span class="about__stat-u">min</span></dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="about__block">
+            <p class="micro">方向 / FOCUS</p>
+            <ul class="about__tags">
+              <li>剧情剪辑</li>
+              <li>宣传片</li>
+              <li>短视频</li>
+              <li>品牌广告</li>
+              <li>Motion Graphics</li>
+              <li>航拍</li>
+            </ul>
+          </div>
+
+          <div class="about__block">
+            <p class="micro">工具 / TOOLS</p>
+            <ul class="about__tools">
+              <li>Premiere Pro</li>
+              <li>DaVinci Resolve</li>
+              <li>After Effects</li>
+              <li>Audition</li>
+            </ul>
+          </div>
+
+          <div class="about__block">
+            <p class="micro">联系 / CONTACT</p>
+            <ul class="about__contact">
+              <li><a href="mailto:wwx@example.com">wwx@example.com</a></li>
+              <li><a href="#" rel="noopener">Bilibili ↗</a></li>
+              <li><a href="#" rel="noopener">小红书 ↗</a></li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <section class="timeline" aria-label="时间线">
+        <div class="chapter reveal">
+          <div class="chapter__kicker">
+            <span class="chapter__num">—</span>
+            <span class="chapter__en">TIMELINE</span>
+          </div>
+          <h2 class="chapter__title">时间线</h2>
+        </div>
+
+        <ol class="timeline__list">
+          <li class="timeline__row reveal">
+            <span class="timeline__year mono">2025</span>
+            <span class="timeline__what">毕业设计《曾侯乙编钟 · 不是吊在木头上的》</span>
+            <span class="timeline__note">声音设计 / 剪辑 / 4K 后期</span>
+          </li>
+          <li class="timeline__row reveal">
+            <span class="timeline__year mono">2024</span>
+            <span class="timeline__what">《梦回临川 · 四百年的对望》</span>
+            <span class="timeline__note">实拍 + AI 素材整合</span>
+          </li>
+          <li class="timeline__row reveal">
+            <span class="timeline__year mono">2023</span>
+            <span class="timeline__what">《凤凰朝暮瞰古城》航拍城市片</span>
+            <span class="timeline__note">航拍 / 调色 / 剪辑</span>
+          </li>
+          <li class="timeline__row reveal">
+            <span class="timeline__year mono">2022</span>
+            <span class="timeline__what">《迷局之歧路亡羊》非线性剧情短片</span>
+            <span class="timeline__note">叙事结构 / 剪辑</span>
+          </li>
+          <li class="timeline__row reveal">
+            <span class="timeline__year mono">2021</span>
+            <span class="timeline__what">开始系统学习剪辑与后期</span>
+            <span class="timeline__note">Premiere / After Effects</span>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .about { padding-block-start: clamp(7rem, 13vh, 9.5rem); }
+
+  .about__head {
+    max-width: 62rem;
+    margin-block-end: clamp(3rem, 7vh, 5rem);
+  }
+
+  .about__eyebrow {
+    font-size: var(--t-micro);
+    letter-spacing: 0.08em;
+    color: var(--blue);
+    margin-block-end: clamp(1.25rem, 2.5vh, 2rem);
+  }
+
+  .about__title {
+    font-size: var(--t-h1);
+    line-height: 1.18;
+    letter-spacing: 0.08em;
+    text-wrap: balance;
+  }
+
+  .about__sub {
+    margin-block-start: clamp(1rem, 2vh, 1.5rem);
+    font-size: clamp(0.9375rem, 1.4vw, 1.25rem);
+    color: var(--faint);
+    letter-spacing: 0.08em;
+    font-weight: 400;
+    max-width: 48ch;
+  }
+
+  .about__body {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(2.5rem, 6vw, 5rem);
+  }
+
+  @media (min-width: 900px) {
+    .about__body { grid-template-columns: 1.5fr 1fr; align-items: start; }
+  }
+
+  .about__p {
+    font-size: clamp(0.9375rem, 1.05vw, 1.0625rem);
+    line-height: 1.9;
+    color: var(--body);
+    margin-block-end: 1.4em;
+    max-width: 62ch;
+    text-wrap: pretty;
+  }
+
+  /* 侧栏 */
+  .about__side {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 4vh, 3rem);
+  }
+
+  @media (min-width: 900px) {
+    .about__side {
+      position: sticky;
+      top: clamp(6rem, 12vh, 8rem);
+    }
+  }
+
+  .about__block { border-block-start: 1px solid var(--line); padding-block-start: 1.25rem; }
+
+  .about__stats {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin-block-start: 1rem;
+  }
+
+  /* 数值紧跟标签，不甩到右边 */
+  .about__stat {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .about__stat-k { font-size: var(--t-meta); color: var(--body); }
+
+  .about__stat-v {
+    font-size: clamp(1.25rem, 1.8vw, 1.625rem);
+    color: var(--blue);
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .about__stat-u {
+    font-size: 0.625rem;
+    color: var(--faint);
+    margin-inline-start: 0.2em;
+  }
+
+  .about__tags, .about__tools, .about__contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-start: 1rem;
+  }
+
+  .about__tags li {
+    font-size: 0.75rem;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    color: var(--body);
+  }
+
+  .about__tools li, .about__contact li {
+    font-size: var(--t-meta);
+    color: var(--body);
+    width: 100%;
+  }
+
+  .about__contact a {
+    transition: color var(--dur-1) ease;
+  }
+  .about__contact a:hover { color: var(--blue); }
+
+  /* 时间线 */
+  .timeline { margin-block-start: clamp(4rem, 9vh, 7rem); }
+
+  .timeline__list {
+    display: flex;
+    flex-direction: column;
+    border-block-start: 1px solid var(--line);
+  }
+
+  .timeline__row {
+    display: grid;
+    grid-template-columns: 5rem 1fr auto;
+    align-items: baseline;
+    gap: clamp(1rem, 3vw, 2.5rem);
+    padding-block: clamp(1rem, 2.2vh, 1.5rem);
+    border-block-end: 1px solid var(--line);
+    transition: background var(--dur-2) ease;
+  }
+
+  .timeline__row:hover { background: rgba(29, 29, 31, 0.02); }
+
+  .timeline__year {
+    font-size: var(--t-meta);
+    color: var(--blue);
+    letter-spacing: 0.08em;
+  }
+
+  .timeline__what {
+    font-size: clamp(0.9375rem, 1.1vw, 1.0625rem);
+    color: var(--ink);
+  }
+
+  .timeline__note {
+    font-size: var(--t-micro);
+    color: var(--muted);
+    text-align: end;
+  }
+
+  @media (max-width: 700px) {
+    .timeline__row { grid-template-columns: 4rem 1fr; row-gap: 0.4rem; }
+    .timeline__note { grid-column: 2; text-align: start; }
+  }
+</style>

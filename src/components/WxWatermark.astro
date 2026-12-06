@@ -1,0 +1,156 @@
+---
+/**
+ * WX 字母底纹 —— 铺满父容器（作品区），用网格方块拼出 WX
+ * 位于内容之下，只在卡片之间的空白处透出
+ */
+---
+
+<canvas class="wx-canvas" aria-hidden="true"></canvas>
+
+<style>
+  .wx-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-width: 900px) {
+    .wx-canvas { display: none; }
+  }
+</style>
+
+<script>
+  const canvas = document.querySelector('.wx-canvas') as HTMLCanvasElement | null;
+
+  if (canvas && !(canvas as any).__bound) {
+    (canvas as any).__bound = true;
+
+    const ctx = canvas.getContext('2d');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    const CELL = 24;
+    const INFLUENCE = 260;
+    const PUSH = 42;
+    const COLOR = 'rgba(57, 100, 254, 0.20)';
+
+    let W = 0, H = 0, dpr = 1;
+    let pts: { x: number; y: number; ox: number; oy: number }[] = [];
+    let mx = -9999, my = -9999, tx = -9999, ty = -9999;
+    let raf = 0;
+
+    const buildPoints = () => {
+      const off = document.createElement('canvas');
+      off.width = W;
+      off.height = H;
+      const octx = off.getContext('2d');
+      if (!octx) return;
+
+      // 字号按宽度定，保证 WX 横跨版心
+      const fs = Math.min(W * 0.62, H * 0.42);
+      octx.fillStyle = '#000';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      octx.font = `500 ${fs}px "Instrument Sans", "Helvetica Neue", Arial, sans-serif`;
+      octx.letterSpacing = '-0.045em';
+      // 居中在容器上部 1/3 处（那里空白最多）
+      octx.fillText('WX', W / 2, H * 0.18);
+
+      const data = octx.getImageData(0, 0, W, H).data;
+      const inside = (x: number, y: number) => {
+        const xi = Math.floor(x), yi = Math.floor(y);
+        if (xi < 0 || yi < 0 || xi >= W || yi >= H) return false;
+        return data[(yi * W + xi) * 4 + 3] > 40;
+      };
+
+      pts = [];
+      for (let y = 0; y < H; y += CELL) {
+        for (let x = 0; x < W; x += CELL) {
+          if (inside(x, y)) pts.push({ x, y, ox: x, oy: y });
+        }
+      }
+    };
+
+    const resize = () => {
+      const host = canvas.parentElement;
+      if (!host) return;
+      const rect = host.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.round(rect.width);
+      H = Math.round(rect.height);
+      if (W === 0 || H === 0) return;
+
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildPoints();
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = COLOR;
+      const infl2 = INFLUENCE * INFLUENCE;
+      const s = CELL * 0.82;
+
+      for (const p of pts) {
+        const dx = p.ox - mx;
+        const dy = p.oy - my;
+        const d2 = dx * dx + dy * dy;
+        let gx = p.ox, gy = p.oy;
+
+        if (d2 < infl2 && d2 > 1) {
+          const d = Math.sqrt(d2);
+          const force = 1 - d / INFLUENCE;
+          const push = PUSH * force * force * force;
+          gx = p.ox + (dx / d) * push;
+          gy = p.oy + (dy / d) * push;
+        }
+
+        p.x += (gx - p.x) * 0.22;
+        p.y += (gy - p.y) * 0.22;
+        ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+      }
+    };
+
+    const tick = () => {
+      mx += (tx - mx) * 0.24;
+      my += (ty - my) * 0.24;
+      draw();
+      const moving = Math.abs(tx - mx) > 0.4 || Math.abs(ty - my) > 0.4 ||
+        pts.some((p) => Math.abs(p.x - p.ox) > 0.3 || Math.abs(p.y - p.oy) > 0.3);
+      raf = moving ? requestAnimationFrame(tick) : 0;
+    };
+
+    const start = () => { if (!raf) raf = requestAnimationFrame(tick); };
+
+    if (canHover && !reduce) {
+      window.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        // 转成 canvas 局部坐标
+        tx = e.clientX - rect.left;
+        ty = e.clientY - rect.top;
+        if (mx < -9000) { mx = tx; my = ty; }
+        start();
+      }, { passive: true });
+    }
+
+    let rt = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(rt);
+      rt = window.setTimeout(() => { resize(); draw(); }, 180);
+    });
+
+    // 等字体加载完再画，否则字形是回退字体
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => { resize(); draw(); });
+    } else {
+      resize();
+      draw();
+    }
+  }
+</script>

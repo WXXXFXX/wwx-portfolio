@@ -1,0 +1,484 @@
+---
+// 自托管字体（@fontsource），避免 Google Fonts 在中国大陆不可达
+import '@fontsource/instrument-sans/400.css';
+import '@fontsource/instrument-sans/500.css';
+import '@fontsource/instrument-sans/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/noto-serif-sc/600.css';
+import '@fontsource/noto-serif-sc/700.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+}
+
+const {
+  title,
+  description = 'WWX —— 剪辑 / 后期。影像在时间里重新排列。',
+  ogImage = '/og.png',
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="canonical" href={canonical} />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f5f5f7" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <link rel="preload" as="image" href="/media/showreel-new-poster.jpg?v=4" fetchpriority="high" />
+
+    <script is:inline>
+      // 阻止主题闪烁 —— 本站只有浅色，但保留钩子
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+
+  <body>
+    <a href="#main" class="skip">跳到主内容</a>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <canvas class="bg-canvas" aria-hidden="true"></canvas>
+    <slot />
+    <slot name="overlay" />
+
+    <script>
+      // ---------- 播放头进度 ----------
+      const root = document.documentElement;
+      let raf = 0;
+
+      const updateProgress = () => {
+        raf = 0;
+        const max = root.scrollHeight - window.innerHeight;
+        const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        root.style.setProperty('--progress', String(p));
+      };
+
+      const onScroll = () => {
+        if (!raf) raf = requestAnimationFrame(updateProgress);
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+      updateProgress();
+
+      // ---------- 入场 ----------
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) {
+              e.target.classList.add('is-in');
+              io.unobserve(e.target);
+            }
+          }
+        },
+        { rootMargin: '0px 0px -12% 0px', threshold: 0.08 }
+      );
+
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+
+
+
+  // ============================================================
+  //  交互反馈：hover 光斑 / 磁性按钮 / 涟漪 / 触摸
+  // ============================================================
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  // ============================================================
+  //  背景 Canvas：网格 + WX 字母 + 鼠标形变
+  //  单层 canvas，GPU 合成，无 DOM 重绘
+  // ============================================================
+
+  const initBgCanvas = () => {
+    const canvas = document.querySelector('.bg-canvas') as HTMLCanvasElement | null;
+    if (!canvas || (canvas as any).__bound) return;
+    (canvas as any).__bound = true;
+
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    // ---------- 配置 ----------
+    const CELL = 28;          // 网格间距
+    const INFLUENCE = 240;    // 鼠标影响半径
+    const PUSH = 44;          // 最大位移
+    const COLOR_LINE = 'rgba(57, 100, 254, 0.16)';
+    const COLOR_NEAR = 'rgba(57, 100, 254, 0.40)';
+    const COLOR_LETTER = 'rgba(57, 100, 254, 0.13)';
+
+    let W = 0, H = 0, dpr = 1;
+    let cols = 0, rows = 0;
+    let pts: { x: number; y: number; ox: number; oy: number }[] = [];
+    let letterMask: Uint8Array | null = null;
+    let lw = 0, lh = 0;
+
+    let mx = -9999, my = -9999;
+    let targetX = -9999, targetY = -9999;
+    let raf = 0;
+    let running = false;
+
+    // ---------- 生成 WX 字母遮罩（离屏 canvas 采样） ----------
+    const buildLetterMask = () => {
+      const off = document.createElement('canvas');
+      off.width = lw;
+      off.height = lh;
+      const octx = off.getContext('2d');
+      if (!octx) return;
+
+      // 字母占视口的比例
+      const fs = Math.min(lw * 0.66, lh * 0.70);
+      octx.fillStyle = '#000';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      octx.font = `400 ${fs}px "Instrument Sans", "Helvetica Neue", Arial, sans-serif`;
+      octx.letterSpacing = '-0.02em';
+      octx.fillText('WX', lw / 2, lh * 0.60);
+
+      const img = octx.getImageData(0, 0, lw, lh).data;
+      const mask = new Uint8Array(lw * lh);
+      for (let i = 0; i < lw * lh; i++) {
+        mask[i] = img[i * 4 + 3] > 150 ? 1 : 0;
+      }
+      letterMask = mask;
+    };
+
+    // ---------- 尺寸 ----------
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 网格点（多一圈，保证形变时不出边）
+      cols = Math.ceil(W / CELL) + 2;
+      rows = Math.ceil(H / CELL) + 2;
+      pts = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = (c - 1) * CELL;
+          const y = (r - 1) * CELL;
+          pts.push({ x, y, ox: x, oy: y });
+        }
+      }
+
+      // 字母遮罩用半分辨率省内存
+      lw = Math.floor(W / 2);
+      lh = Math.floor(H / 2);
+      buildLetterMask();
+    };
+
+    // ---------- 绘制 ----------
+    const draw = () => {
+      ctx.clearRect(0, 0, W, H);
+
+      // 1) 更新每个点的形变（向鼠标反方向推开）
+      const infl2 = INFLUENCE * INFLUENCE;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const dx = p.ox - mx;
+        const dy = p.oy - my;
+        const d2 = dx * dx + dy * dy;
+
+        let tx = p.ox;
+        let ty = p.oy;
+
+        if (d2 < infl2 && d2 > 0.01) {
+          const d = Math.sqrt(d2);
+          const force = (1 - d / INFLUENCE);
+          // 三次方衰减：近处推得明显，远处几乎不动
+          const push = PUSH * force * force * force;
+          tx = p.ox + (dx / d) * push;
+          ty = p.oy + (dy / d) * push;
+        }
+
+        // 缓动跟随
+        p.x += (tx - p.x) * 0.22;
+        p.y += (ty - p.y) * 0.22;
+      }
+
+      // 2) 画网格线（只画横竖两向）
+      ctx.lineWidth = 1;
+
+      // 横向线
+      for (let r = 0; r < rows; r++) {
+        const base = r * cols;
+        ctx.beginPath();
+        for (let c = 0; c < cols; c++) {
+          const p = pts[base + c];
+          if (c === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = COLOR_LINE;
+        ctx.stroke();
+      }
+
+      // 竖向线
+      for (let c = 0; c < cols; c++) {
+        ctx.beginPath();
+        for (let r = 0; r < rows; r++) {
+          const p = pts[r * cols + c];
+          if (r === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = COLOR_LINE;
+        ctx.stroke();
+      }
+
+      // 3) 鼠标附近的网格线加亮
+      if (mx > -9000) {
+        const grad = ctx.createRadialGradient(mx, my, 0, mx, my, INFLUENCE * 1.15);
+        grad.addColorStop(0, 'rgba(57, 100, 254, 0.34)');
+        grad.addColorStop(0.5, 'rgba(57, 100, 254, 0.10)');
+        grad.addColorStop(1, 'rgba(57, 100, 254, 0)');
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(mx, my, INFLUENCE * 1.15, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.lineWidth = 1;
+
+        for (let r = 0; r < rows; r++) {
+          const base = r * cols;
+          ctx.beginPath();
+          for (let c = 0; c < cols; c++) {
+            const p = pts[base + c];
+            if (c === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle = grad;
+          ctx.stroke();
+        }
+        for (let c = 0; c < cols; c++) {
+          ctx.beginPath();
+          for (let r = 0; r < rows; r++) {
+            const p = pts[r * cols + c];
+            if (r === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle = grad;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 4) WX 字母由独立的前景 canvas 绘制（见 .wx-canvas）
+    };
+
+    // ---------- 循环 ----------
+    const tick = () => {
+      // 鼠标缓动
+      mx += (targetX - mx) * 0.26;
+      my += (targetY - my) * 0.26;
+
+      draw();
+
+      // 静止后停止（省电）
+      const moving =
+        Math.abs(targetX - mx) > 0.5 ||
+        Math.abs(targetY - my) > 0.5 ||
+        pts.some((p) => Math.abs(p.x - p.ox) > 0.3 || Math.abs(p.y - p.oy) > 0.3);
+
+      if (moving || mx > -9000) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        running = false;
+      }
+    };
+
+    const start = () => {
+      if (running) return;
+      running = true;
+      raf = requestAnimationFrame(tick);
+    };
+
+    // ---------- 事件 ----------
+    if (canHover && !reduce) {
+      window.addEventListener('pointermove', (e) => {
+        targetX = e.clientX;
+        targetY = e.clientY;
+        if (mx < -9000) { mx = targetX; my = targetY; }
+        start();
+      }, { passive: true });
+
+      window.addEventListener('pointerleave', () => {
+        targetX = -9999;
+        targetY = -9999;
+        start();
+      });
+    }
+
+    let rt = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(rt);
+      rt = window.setTimeout(() => {
+        resize();
+        draw();
+      }, 150);
+    });
+
+    resize();
+    draw();
+
+    // 首屏后启动一次（让字母和网格淡入）
+    setTimeout(() => { if (!reduce) start(); }, 300);
+  };
+
+  // ---------- 1. 光斑跟随（媒体区域） ----------
+  const initSpotlight = () => {
+    document.querySelectorAll('[data-spotlight]').forEach((el) => {
+      const node = el as HTMLElement;
+      if (node.dataset.spotBound === '1') return;
+      node.dataset.spotBound = '1';
+      if (!canHover || prefersReduced) return;
+
+      node.addEventListener('pointermove', (e) => {
+        const r = node.getBoundingClientRect();
+        node.style.setProperty('--mx', ((e.clientX - r.left) / r.width) * 100 + '%');
+        node.style.setProperty('--my', ((e.clientY - r.top) / r.height) * 100 + '%');
+      }, { passive: true });
+    });
+  };
+
+  // ---------- 2. 磁性按钮 ----------
+  const initMagnetic = () => {
+    document.querySelectorAll('[data-magnetic]').forEach((el) => {
+      const node = el as HTMLElement;
+      if (node.dataset.magBound === '1') return;
+      node.dataset.magBound = '1';
+      if (!canHover || prefersReduced) return;
+
+      const strength = Number(node.dataset.magnetic) || 6;
+
+      node.addEventListener('pointermove', (e) => {
+        const r = node.getBoundingClientRect();
+        const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+        const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+        node.style.transform = `translate(${dx * strength}px, ${dy * strength}px)`;
+      }, { passive: true });
+
+      node.addEventListener('pointerleave', () => {
+        node.style.transform = '';
+      });
+    });
+  };
+
+  // ---------- 3. 涟漪 ----------
+  const initRipple = () => {
+    document.querySelectorAll('[data-ripple]').forEach((el) => {
+      const node = el as HTMLElement;
+      if (node.dataset.ripBound === '1') return;
+      node.dataset.ripBound = '1';
+      node.classList.add('ripple-host');
+      if (prefersReduced) return;
+
+      node.addEventListener('pointerdown', (e) => {
+        const r = node.getBoundingClientRect();
+        const size = Math.max(r.width, r.height) * 2.2;
+        const ink = document.createElement('span');
+        ink.className = 'ripple-ink';
+        ink.style.width = size + 'px';
+        ink.style.height = size + 'px';
+        ink.style.left = e.clientX - r.left - size / 2 + 'px';
+        ink.style.top = e.clientY - r.top - size / 2 + 'px';
+        node.appendChild(ink);
+        setTimeout(() => ink.remove(), 640);
+      });
+    });
+  };
+
+  // ---------- 4. 触摸反馈（移动端"划过"与"点中"） ----------
+  const initTouch = () => {
+    if (canHover) return;
+
+    document.querySelectorAll('.work__link, [data-touch-feedback]').forEach((el) => {
+      const node = el as HTMLElement;
+      if (node.dataset.touchBound === '1') return;
+      node.dataset.touchBound = '1';
+
+      // 手指按下 → 立即反馈
+      node.addEventListener('touchstart', () => {
+        node.classList.add('is-touched');
+      }, { passive: true });
+
+      // 手指抬起 → 保持 180ms 再撤（让用户看见反馈）
+      const clear = () => {
+        setTimeout(() => node.classList.remove('is-touched'), 180);
+      };
+      node.addEventListener('touchend', clear, { passive: true });
+      node.addEventListener('touchcancel', clear, { passive: true });
+    });
+  };
+
+  // ---------- 5. 全局按下态（非链接的可点区域） ----------
+  const initPress = () => {
+    document.querySelectorAll('[data-press]').forEach((el) => {
+      const node = el as HTMLElement;
+      if (node.dataset.pressBound === '1') return;
+      node.dataset.pressBound = '1';
+
+      node.addEventListener('pointerdown', () => node.classList.add('is-pressing'));
+      const up = () => node.classList.remove('is-pressing');
+      node.addEventListener('pointerup', up);
+      node.addEventListener('pointerleave', up);
+      node.addEventListener('pointercancel', up);
+    });
+  };
+
+  const initAll = () => {
+    initBgCanvas();
+    initSpotlight();
+    initMagnetic();
+    initRipple();
+    initTouch();
+    initPress();
+  };
+
+  initAll();
+  document.addEventListener('astro:page-load', initAll);
+
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: fixed;
+    top: -100px;
+    left: 1rem;
+    z-index: 100;
+    padding: 0.75rem 1.25rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--f-mono);
+    font-size: var(--t-meta);
+    transition: top var(--dur-2) var(--ease-out-expo);
+  }
+  .skip:focus { top: 1rem; }
+</style>

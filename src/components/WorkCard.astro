@@ -1,0 +1,175 @@
+---
+import type { Work } from '../data/works';
+import { tc } from '../data/works';
+
+interface Props { work: Work; index: number }
+const { work, index } = Astro.props;
+const outTc = tc(work.duration);
+---
+
+<article class="work" style={`--i: ${index}`} data-work>
+  <a class="work__link" href={`/works/${work.slug}`} data-touch-feedback aria-label={`${work.title} —— 查看作品`}>
+    <div class="work__media" data-spotlight>
+      <img
+        class="work__poster"
+        src={`/media/${work.media}-poster.jpg?v=3`}
+        alt={`${work.title} 画面`}
+        loading={index < 2 ? 'eager' : 'lazy'}
+        decoding="async"
+        width="1600"
+        height="900"
+      />
+      {work.sprite && (
+        <div
+          class="work__sprite"
+          data-sprite={`/media/${work.media}-sprite.jpg?v=3`}
+          aria-hidden="true"
+        ></div>
+      )}
+
+      <span class="work__veil" aria-hidden="true"></span>
+
+      <span class="work__cue" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </span>
+    </div>
+
+    <div class="work__caption">
+      <div class="work__row">
+        <h3 class="work__title">{work.title}</h3>
+        <span class="work__dur mono">{outTc}</span>
+      </div>
+      <p class="work__summary">{work.summary.zh}</p>
+      <p class="work__tags mono">{work.tags.join(' · ')}</p>
+    </div>
+  </a>
+</article>
+
+<style>
+  .work { min-width: 0; }
+
+  .work__link { display: block; }
+
+  /* 画面：无边框、无圆角、无阴影 —— 图直接落在纸面上 */
+  .work__media {
+    position: relative;
+    overflow: hidden;
+    background: var(--paper-3);
+    aspect-ratio: 16 / 9;
+    isolation: isolate;
+  }
+
+  .work__poster {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--dur-4) var(--ease-soft);
+    will-change: transform;
+  }
+
+  /* hover：只推近（gate 13：最多两个通道） */
+  .work__link:hover .work__poster {
+    transform: scale(1.015);
+  }
+
+  .work__sprite {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+    background-size: 600% 600%;
+    background-position: 0 0;
+    opacity: 0;
+    transition: opacity var(--dur-2) ease;
+    pointer-events: none;
+  }
+
+  /* 雪碧图加载完成 + hover 时：显示雪碧图，隐藏海报（用 .is-playing 类控制） */
+  .work__media:hover .work__sprite.is-ready { opacity: 1; }
+  .work__media.is-previewing .work__poster { opacity: 0; }
+
+  /* 底部溶边 */
+  .work__veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 72%, rgba(250, 248, 244, 0.5) 100%);
+    pointer-events: none;
+    opacity: 0.9;
+  }
+
+  /* 播放提示：只在 hover 时出现 */
+  .work__cue {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding-left: 2px;
+    border-radius: var(--r-full);
+    background: rgba(250, 248, 244, 0.94);
+    color: var(--ink);
+    backdrop-filter: blur(8px);
+    box-shadow: var(--shadow-xs);
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity var(--dur-2) ease, transform var(--dur-3) var(--ease-soft);
+    pointer-events: none;
+  }
+
+  .work__link:hover .work__cue { opacity: 1; transform: none; }
+
+  /* 说明：无卡片、无背景，只有文字 */
+  .work__caption { padding-block-start: 1rem; }
+
+  /* 标题和时长不两端对齐，时长贴近标题右侧（不等距） */
+  .work__row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .work__title {
+    font-family: var(--f-cjk-display);
+    font-size: clamp(1.0625rem, 1.3vw, 1.3125rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    color: var(--ink);
+    transition: color var(--dur-2) ease;
+  }
+
+  .work__dur {
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    /* 略微下沉，打破基线完全对齐的整齐感 */
+    translate: 0 0.08em;
+  }
+
+  .work__summary {
+    margin-block-start: 0.4rem;
+    font-size: var(--t-meta);
+    line-height: 1.62;
+    color: var(--body);
+    max-width: 42ch;
+    /* 正文左边缘比标题缩进 2px，制造轻微错位 */
+    margin-inline-start: 2px;
+  }
+
+  .work__tags {
+    margin-block-start: 0.5rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+    text-transform: uppercase;
+  }
+
+  @media (hover: none) {
+    .work__cue { display: none; }
+  }
+</style>

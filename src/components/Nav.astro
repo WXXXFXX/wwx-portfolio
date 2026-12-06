@@ -1,0 +1,188 @@
+---
+interface Props { current?: string; dark?: boolean }
+const { current = '', dark = false } = Astro.props;
+
+const links = [
+  { href: '/#works', label: '作品', en: 'WORK' },
+  { href: '/about', label: '关于', en: 'ABOUT' },
+  { href: '/#contact', label: '联系', en: 'CONTACT' },
+];
+---
+
+<header class:list={['nav', { 'nav--dark': dark }]} data-nav>
+  <div class="nav__inner wrap">
+    <a href="/" class="nav__mark" aria-label="WWX 首页">
+      <span class="nav__mark-text">WWX</span>
+      <span class="nav__mark-rule"></span>
+      <span class="nav__mark-sub">剪辑 / 后期</span>
+    </a>
+
+    <nav class="nav__links" aria-label="主导航">
+      {links.map((l) => (
+        <a
+          href={l.href}
+          class:list={['nav__link', { 'is-current': current === l.en }]}
+        >
+          <span class="nav__link-zh">{l.label}</span>
+          <span class="nav__link-en">{l.en}</span>
+        </a>
+      ))}
+    </nav>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 50;
+    padding-block: clamp(1rem, 2.2vh, 1.6rem);
+    color: var(--ink);
+    background: transparent;
+    transition: background 400ms var(--ease-keynote),
+                color 400ms var(--ease-keynote),
+                box-shadow 400ms var(--ease-keynote);
+  }
+
+  /* 滚过 hero 后：纸色实底 + 细线 */
+  .nav.is-solid {
+    background: var(--paper);
+    box-shadow: 0 1px 0 var(--line);
+  }
+
+  /* 覆盖在暗场之上：浅色字，无底 */
+  .nav.is-over {
+    color: var(--stage-ink);
+  }
+
+  .nav__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+
+  .nav__mark {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .nav__mark-text {
+    font-family: var(--f-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: currentColor;
+  }
+
+  .nav__mark-rule {
+    width: 1.5rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.24;
+  }
+
+  .nav__mark-sub {
+    font-family: var(--f-mono);
+    font-size: var(--t-micro);
+    letter-spacing: 0.08em;
+    color: currentColor;
+    opacity: 0.55;
+  }
+
+  .nav__links {
+    display: flex;
+    align-items: center;
+    gap: clamp(1.25rem, 3vw, 2.75rem);
+  }
+
+  .nav__link {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding-block: 0.35rem;
+    font-size: var(--t-meta);
+    color: currentColor;
+    opacity: 0.72;
+    transition: opacity var(--dur-2) ease;
+  }
+
+  .nav__link::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--blue);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-3) var(--ease-keynote);
+  }
+
+  .nav.is-over .nav__link::after { background: var(--blue-soft); }
+
+  .nav__link:hover { opacity: 1; }
+  .nav__link:hover::after { transform: scaleX(1); }
+
+  .nav__link.is-current { opacity: 1; color: var(--blue); }
+  .nav__link.is-current::after { transform: scaleX(1); }
+
+  .nav__link-en {
+    font-family: var(--f-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    opacity: 0.45;
+    font-variant-ligatures: none;
+  }
+
+  /* 404 等纯暗页面 */
+  .nav--dark { color: var(--stage-ink); }
+
+  @media (max-width: 640px) {
+    .nav__mark-sub, .nav__link-zh { display: none; }
+  }
+</style>
+
+<script>
+  const nav = document.querySelector('[data-nav]');
+  const hero = document.querySelector('[data-hero]');
+
+  if (nav) {
+    let raf = 0;
+
+    const darkSections = Array.from(
+      document.querySelectorAll('[data-nav-theme="dark"]')
+    ) as HTMLElement[];
+
+    const update = () => {
+      raf = 0;
+      const navH = nav.getBoundingClientRect().height || 72;
+      const probeY = navH * 0.55; // 导航条中心线（视口坐标）
+
+      // 几何判断：导航中心线落在暗场区块内，或暗场区块即将进入导航区域
+      const onDark = darkSections.some((s) => {
+        const r = s.getBoundingClientRect();
+        const entersNav = r.top <= navH + 24 && r.bottom >= probeY;
+        return (r.top <= probeY && r.bottom >= probeY) || entersNav;
+      });
+
+      nav.classList.toggle('is-over', onDark);
+      nav.classList.toggle('is-solid', !onDark && window.scrollY > 16);
+    };
+
+    window.addEventListener('scroll', () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    }, { passive: true });
+
+    // 首屏内容加载完再测一次
+    window.addEventListener('load', update);
+    update();
+  }
+</script>

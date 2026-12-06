@@ -1,0 +1,380 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Nav from '../components/Nav.astro';
+import WxWatermark from '../components/WxWatermark.astro';
+import Hero from '../components/Hero.astro';
+import WorkCard from '../components/WorkCard.astro';
+import Footer from '../components/Footer.astro';
+import { works, aeWorks, tc } from '../data/works';
+
+---
+
+<BaseLayout title="WWX —— 剪辑 / 后期">  <Nav />
+
+  <main id="main">
+    <Hero />
+
+    <!-- ================= 作品 ================= -->
+    <section class="section section--works works" id="works">
+      <WxWatermark />
+      <div class="wrap">
+        <div class="chapter reveal">
+          <div class="chapter__kicker">
+            <span class="chapter__num">01</span>
+            <span class="chapter__en">SELECTED WORKS</span>
+          </div>
+          <h2 class="chapter__title">作品</h2>
+        </div>
+
+        <div class="works__grid">
+          {works.map((work, i) => <WorkCard work={work} index={i} />)}
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= AE / 包装 ================= -->
+    <section class="section section--motion ae" aria-labelledby="ae-title">
+      <div class="wrap">
+        <div class="chapter reveal">
+          <div class="chapter__kicker">
+            <span class="chapter__num">02</span>
+            <span class="chapter__en">MOTION GRAPHICS</span>
+          </div>
+          <h2 class="chapter__title" id="ae-title">包装</h2>
+        </div>
+
+        <div class="ae__grid">
+          {aeWorks.map((ae) => (
+            <figure class="ae__item reveal">
+              <div class="ae__frame" data-ae>
+                <video
+                  poster={`/media/${ae.slug}-poster.jpg`}
+                  data-src={`/media/${ae.slug}-720.mp4`}
+                  muted
+                  loop
+                  playsinline
+                  preload="none"
+                  aria-label={`${ae.title} 动效预览`}
+                ></video>
+                <span class="ae__dur mono">{tc(ae.duration)}</span>
+                <span class="ae__play" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </span>
+              </div>
+              <figcaption class="ae__cap">
+                <span class="ae__title">{ae.title}</span>
+                <span class="ae__desc mono">{ae.desc.zh}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 能力 ================= -->
+    <section class="section section--tools skills" aria-labelledby="skills-title">
+      <div class="wrap">
+        <div class="chapter reveal">
+          <div class="chapter__kicker">
+            <span class="chapter__num">03</span>
+            <span class="chapter__en">TOOLKIT</span>
+          </div>
+          <h2 class="chapter__title" id="skills-title">工具</h2>
+        </div>
+
+        <div class="skills__grid">
+          <div class="skills__col reveal">
+            <p class="micro">剪辑 / EDIT</p>
+            <ul class="skills__list">
+              <li>Premiere Pro</li>
+              <li>DaVinci Resolve</li>
+              <li>Final Cut Pro</li>
+            </ul>
+          </div>
+          <div class="skills__col reveal" style="--d:80ms">
+            <p class="micro">动效 / MOTION</p>
+            <ul class="skills__list">
+              <li>After Effects</li>
+              <li>Photoshop / Illustrator</li>
+              <li>AI 生成素材整合</li>
+            </ul>
+          </div>
+          <div class="skills__col reveal" style="--d:160ms">
+            <p class="micro">声音 / SOUND</p>
+            <ul class="skills__list">
+              <li>Audition</li>
+              <li>声音设计 / 混音</li>
+              <li>配乐节奏对位</li>
+            </ul>
+          </div>
+          <div class="skills__col reveal" style="--d:240ms">
+            <p class="micro">拍摄 / SHOOT</p>
+            <ul class="skills__list">
+              <li>航拍 / 稳定器</li>
+              <li>多机位现场</li>
+              <li>灯光基础</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+
+  <script>
+    // ---------- AE：hover 播放，触屏点击播放 ----------
+    const setupAe = () => {
+      document.querySelectorAll('[data-ae]').forEach((frame) => {
+        const el = frame as HTMLElement;
+        const v = el.querySelector('video') as HTMLVideoElement | null;
+        if (!v || el.dataset.bound === '1') return;
+        el.dataset.bound = '1';
+
+        let loaded = false;
+        const ensure = () => {
+          if (loaded) return;
+          const src = v.dataset.src;
+          if (src) { v.src = src; v.load(); loaded = true; }
+        };
+
+        const play = () => { ensure(); v.play().catch(() => {}); };
+        const stop = () => { v.pause(); };
+
+        el.addEventListener('mouseenter', play);
+        el.addEventListener('mouseleave', stop);
+        el.addEventListener('focusin', play);
+        el.addEventListener('focusout', stop);
+
+        // 触屏：点击切换
+        el.addEventListener('click', () => {
+          if (v.paused) play(); else stop();
+        });
+      });
+    };
+
+    setupAe();
+    document.addEventListener('astro:page-load', setupAe);
+  </script>
+
+  <script>
+  // ---------- hover sprite 逐帧播放 ----------
+  const FRAMES = 36;
+  const COLS = 6;
+  const FPS = 12;
+
+  type SpriteEl = HTMLElement & { __spriteReady?: boolean; __spriteTimer?: number };
+
+  const attachSprite = (frame: HTMLElement) => {
+    const el = frame.querySelector('.card__sprite') as SpriteEl | null;
+    if (!el || el.__spriteReady) return;
+
+    const url = el.dataset.sprite;
+    if (!url) return;
+
+    let frameIdx = 0;
+    let timer = 0;
+    let raf = 0;
+    let last = 0;
+
+    const paint = () => {
+      const col = frameIdx % COLS;
+      const row = Math.floor(frameIdx / COLS);
+      el.style.backgroundPosition = `${(col / (COLS - 1)) * 100}% ${(row / (COLS - 1)) * 100}%`;
+    };
+
+    const loop = (t: number) => {
+      if (t - last > 1000 / FPS) {
+        frameIdx = (frameIdx + 1) % FRAMES;
+        paint();
+        last = t;
+      }
+      raf = requestAnimationFrame(loop);
+    };
+
+    const media = frame.closest('.work__media') as HTMLElement | null;
+
+    const start = () => {
+      if (raf) return;
+      if (!el.classList.contains('is-ready')) return;
+      if (media) media.classList.add('is-previewing');
+      last = 0;
+      raf = requestAnimationFrame(loop);
+    };
+
+    const stop = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      frameIdx = 0;
+      paint();
+      if (media) media.classList.remove('is-previewing');
+    };
+
+    // 预加载
+    const img = new Image();
+    img.onload = () => {
+      el.__spriteReady = true;
+      el.classList.add('is-ready');
+      paint();
+    };
+    img.src = url;
+
+    frame.addEventListener('mouseenter', start);
+    frame.addEventListener('mouseleave', stop);
+    frame.addEventListener('focusin', start);
+    frame.addEventListener('focusout', stop);
+  };
+
+  const init = () => {
+    document.querySelectorAll('[data-work] .card__frame').forEach((f) => attachSprite(f as HTMLElement));
+  };
+
+  init();
+  document.addEventListener('astro:page-load', init);
+</script>
+</BaseLayout>
+
+<style>
+  /* ================= 作品网格：不规则节奏 ================= */
+  .works { padding-block-start: clamp(3rem, 7vh, 5rem); padding-block-end: clamp(3rem, 7vh, 5rem); }
+
+  .works__grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: clamp(2rem, 4vw, 3.5rem) clamp(1.5rem, 2.5vw, 2.5rem);
+    align-items: start;
+  }
+
+  /* 每张卡宽度不同，制造编辑感的不规则 */
+  .works__grid :global(.work) { grid-column: span 12; }
+
+  @media (min-width: 760px) {
+    /* #1 大，偏左 */
+    .works__grid :global(.work:nth-child(1)) { grid-column: 1 / 10; }
+    /* #2 小，偏右，上移压住 #1 的说明 */
+    .works__grid :global(.work:nth-child(2)) {
+      grid-column: 10 / 13;
+      margin-block-start: clamp(5rem, 14vw, 13rem);
+    }
+    /* #3 全出血 */
+    .works__grid :global(.work:nth-child(3)) {
+      grid-column: 1 / -1;
+      margin-block-start: clamp(2rem, 5vw, 4rem);
+    }
+    /* #4 小，偏左 */
+    .works__grid :global(.work:nth-child(4)) { grid-column: 1 / 5; }
+    /* #5 中，偏右 */
+    .works__grid :global(.work:nth-child(5)) {
+      grid-column: 6 / 13;
+      margin-block-start: clamp(3rem, 7vw, 6rem);
+    }
+    /* #6 大 */
+    .works__grid :global(.work:nth-child(6)) { grid-column: 2 / 12; }
+    /* #7 中，居中偏左 */
+    .works__grid :global(.work:nth-child(7)) {
+      grid-column: 4 / 11;
+      margin-block-start: clamp(2rem, 4vw, 3rem);
+    }
+  }
+
+  @media (max-width: 759px) {
+    .works__grid { grid-template-columns: 1fr; }
+  }
+
+  /* ================= AE ================= */
+  .ae__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: clamp(1rem, 2vw, 1.75rem);
+  }
+
+  .ae__frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--r);
+    background: var(--screen);
+  }
+
+  .ae__frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .ae__play {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--ink);
+    opacity: 0;
+    transition: opacity var(--dur-2) ease;
+    pointer-events: none;
+  }
+
+  .ae__frame:hover .ae__play { opacity: 1; }
+
+  @media (hover: none) {
+    .ae__play { opacity: 1; background: rgba(255, 255, 255, 0.75); }
+  }
+
+  .ae__dur {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    font-size: 0.5625rem;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.8);
+    background: rgba(16, 16, 16, 0.5);
+    padding: 0.15rem 0.4rem;
+    border-radius: var(--r);
+  }
+
+  .ae__cap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-block-start: 0.75rem;
+  }
+
+  .ae__title {
+    font-size: 0.9375rem;
+    color: var(--ink);
+  }
+
+  .ae__desc {
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  /* ================= 工具 ================= */
+  .skills__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    border-block-start: 1px solid var(--line);
+    padding-block-start: clamp(1.5rem, 3vh, 2.5rem);
+  }
+
+  .skills__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-block-start: 1rem;
+  }
+
+  .skills__list li {
+    font-size: var(--t-meta);
+    color: var(--body);
+    line-height: 1.6;
+  }
+</style>

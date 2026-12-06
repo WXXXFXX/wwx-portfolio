@@ -1,0 +1,484 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import { works, tc } from '../../data/works';
+
+export function getStaticPaths() {
+  return works.map((work, i) => ({
+    params: { slug: work.slug },
+    props: { work, index: i },
+  }));
+}
+
+const { work, index } = Astro.props;
+const prev = works[index - 1] ?? null;
+const next = works[index + 1] ?? null;
+const outTc = tc(work.duration);
+
+// 长片默认 720p（体积优先），短片用 1080p
+const useHd = work.duration <= 180;
+const mediaFile = useHd ? `${work.media}-1080.mp4` : `${work.media}-720.mp4`;
+const mediaLabel = useHd ? 'MASTER · 1080p · H.264' : 'MASTER · 720p · H.264';
+---
+
+<BaseLayout
+  title={`${work.title} · WWX`}
+  description={work.summary.zh}
+  ogImage={`/media/${work.media}-poster.jpg`}
+>  <Nav current="WORK" />
+
+  <main id="main" class="detail">
+    <div class="wrap">
+      <!-- 返回 + 面包屑 -->
+      <div class="navrow">
+        <a href="/#works" class="back" data-ripple data-magnetic="4" aria-label="返回作品列表">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none"
+               stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="back__txt">返回</span>
+          <span class="back__en mono">BACK</span>
+        </a>
+
+        <nav class="crumb" aria-label="面包屑">
+          <a href="/" class="crumb__link mono">INDEX</a>
+          <span class="crumb__sep" aria-hidden="true">/</span>
+          <span class="crumb__cur mono">#{work.index}</span>
+        </nav>
+      </div>
+
+      <!-- 标题区 -->
+      <header class="head">
+        <div class="head__left">
+          <p class="head__idx mono">#{work.index}</p>
+          <h1 class="head__title cjk-display">{work.title}</h1>
+          <p class="head__en display">{work.titleEn}</p>
+        </div>
+        <div class="head__right">
+          <p class="head__summary">{work.summary.zh}</p>
+          <p class="head__summary-en">{work.summary.en}</p>
+        </div>
+      </header>
+
+      <!-- 播放器 -->
+      <figure class="player" data-player>
+        <div class="player__frame">
+          <video
+            class="player__video"
+            poster={`/media/${work.media}-poster.jpg`}
+            data-src={`/media/${mediaFile}?v=2`}
+            data-src-sd={`/media/${work.media}-720.mp4?v=2`}
+            playsinline
+            preload="none"
+            aria-label={`${work.title} 成片`}
+          ></video>
+
+          <button class="player__play" type="button" data-ripple data-magnetic="5" data-player-play
+                  aria-label={`播放 ${work.title}`}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </button>
+
+          <span class="player__hint mono" aria-hidden="true">PLAY · {outTc}</span>
+        </div>
+
+        <figcaption class="player__cap">
+          <span class="mono">{mediaLabel}</span>
+          <span class="mono">{outTc}</span>
+        </figcaption>
+      </figure>
+
+      <!-- 三行元数据 -->
+      <section class="facts" aria-label="作品信息">
+        <div class="fact">
+          <p class="fact__k micro">我的角色 / ROLE</p>
+          <p class="fact__v">{work.role.zh}</p>
+          <p class="fact__en mono">{work.role.en}</p>
+        </div>
+        <div class="fact">
+          <p class="fact__k micro">素材 → 成片 / RATIO</p>
+          <p class="fact__v">{work.footage}</p>
+          <p class="fact__en mono">IN {work.inPoint} · OUT {outTc}</p>
+        </div>
+        <div class="fact">
+          <p class="fact__k micro">手法 / METHOD</p>
+          <p class="fact__v">{work.method.zh}</p>
+          <p class="fact__en mono">{work.method.en}</p>
+        </div>
+      </section>
+
+      <!-- 正文 -->
+      <section class="prose" aria-label="创作说明">
+        <div class="prose__col">
+          <p class="prose__label micro">PROCESS / 过程</p>
+          {work.body.zh.map((p) => <p class="prose__p">{p}</p>)}
+        </div>
+        <div class="prose__col prose__col--en">
+          <p class="prose__label micro">EN</p>
+          {work.body.en.map((p) => <p class="prose__p prose__p--en">{p}</p>)}
+        </div>
+      </section>
+
+      <!-- 上下篇 -->
+      <nav class="pager" aria-label="作品导航">
+        {prev ? (
+          <a class="pager__item pager__item--prev" href={`/works/${prev.slug}`}>
+            <span class="pager__dir mono">← PREV</span>
+            <span class="pager__title cjk-display">{prev.title}</span>
+          </a>
+        ) : <span class="pager__item pager__item--empty"></span>}
+
+        <a class="pager__index mono" href="/#works">ALL WORKS</a>
+
+        {next ? (
+          <a class="pager__item pager__item--next" href={`/works/${next.slug}`}>
+            <span class="pager__dir mono">NEXT →</span>
+            <span class="pager__title cjk-display">{next.title}</span>
+          </a>
+        ) : <span class="pager__item pager__item--empty"></span>}
+      </nav>
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .detail { padding-block-start: clamp(7rem, 13vh, 9.5rem); }
+
+  /* 返回 + 面包屑 */
+  .navrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin-block-end: clamp(2rem, 4vh, 3rem);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem 0.5rem 0.8rem;
+    border-radius: var(--r-full);
+    font-size: var(--t-meta);
+    color: var(--ink-2);
+    background: var(--pure);
+    box-shadow: var(--shadow-xs), var(--inset-hi);
+    transition: color var(--dur-2) ease, box-shadow var(--dur-2) ease,
+                transform var(--dur-2) var(--ease-soft);
+  }
+
+  .back:hover {
+    color: var(--ink);
+    box-shadow: var(--shadow-s), var(--inset-hi);
+    transform: translateX(-2px);
+  }
+
+  .back__en {
+    font-size: 0.5625rem;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+  }
+
+  @media (max-width: 560px) {
+    .back__en { display: none; }
+  }
+
+  /* 面包屑 */
+  .crumb {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .crumb__link {
+    font-size: var(--t-micro);
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    transition: color var(--dur-1) ease;
+  }
+  .crumb__link:hover { color: var(--blue); }
+  .crumb__sep, .crumb__cur { font-size: var(--t-micro); color: var(--faint); letter-spacing: 0.08em; }
+
+  /* 标题 */
+  .head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    margin-block-end: clamp(2rem, 4vh, 3.5rem);
+  }
+
+  @media (min-width: 900px) {
+    .head { grid-template-columns: 1.35fr 1fr; align-items: end; }
+  }
+
+  .head__idx {
+    font-size: var(--t-micro);
+    color: var(--blue);
+    letter-spacing: 0.08em;
+    margin-block-end: 0.75rem;
+  }
+
+  .head__title {
+    font-size: var(--t-h1);
+    line-height: 1.1;
+    letter-spacing: 0.08em;
+  }
+
+  .head__en {
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+    color: var(--faint);
+    letter-spacing: 0.08em;
+    margin-block-start: 0.5rem;
+    font-weight: 400;
+  }
+
+  .head__summary {
+    font-size: var(--t-lead);
+    line-height: 1.7;
+    color: var(--body);
+    text-wrap: pretty;
+  }
+
+  .head__summary-en {
+    margin-block-start: 0.75rem;
+    font-size: var(--t-meta);
+    line-height: 1.65;
+    color: var(--faint);
+    max-width: 46ch;
+  }
+
+  /* 播放器 */
+  .player { margin: 0; }
+
+  .player__frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--paper-3);
+    border-radius: var(--r-l);
+  }
+
+  .player__video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .player__play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    padding-left: 4px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--ink);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    transition: transform var(--dur-3) var(--ease-out-expo),
+                background var(--dur-2) ease, color var(--dur-2) ease,
+                opacity var(--dur-2) ease;
+  }
+
+  .player__play:hover {
+    transform: scale(1.08);
+    background: var(--blue);
+    color: #fff;
+  }
+
+  .player__frame.is-playing .player__play { opacity: 0; pointer-events: none; }
+
+  .player__hint {
+    position: absolute;
+    left: 16px;
+    bottom: 14px;
+    font-size: 0.5625rem;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.75);
+    transition: opacity var(--dur-2) ease;
+  }
+
+  .player__frame.is-playing .player__hint { opacity: 0; }
+
+  .player__cap {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-2);
+    margin-block-start: 0.75rem;
+    font-size: var(--t-micro);
+    letter-spacing: 0.08em;
+    color: var(--faint);
+  }
+
+  /* 元数据 */
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    margin-block: clamp(3rem, 6vh, 5rem);
+    padding-block: clamp(1.75rem, 3.5vh, 2.5rem);
+    border-block-start: 1px solid var(--hair);
+  }
+
+  .fact__k { margin-block-end: 0.75rem; }
+
+  .fact__v {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--ink);
+  }
+
+  .fact__en {
+    margin-block-start: 0.4rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+  }
+
+  /* 正文 */
+  .prose {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    max-width: 78rem;
+  }
+
+  @media (min-width: 900px) {
+    .prose { grid-template-columns: 1.15fr 1fr; }
+  }
+
+  .prose__label { margin-block-end: 1.25rem; }
+
+  .prose__p {
+    font-size: clamp(0.9375rem, 1.05vw, 1.0625rem);
+    line-height: 1.85;
+    color: var(--body);
+    margin-block-end: 1.25em;
+    text-wrap: pretty;
+  }
+
+  .prose__p--en {
+    font-size: 0.875rem;
+    line-height: 1.75;
+    color: var(--faint);
+  }
+
+  .prose__col--en {
+    padding-block-start: 0;
+  }
+
+  @media (min-width: 900px) {
+    .prose__col--en {
+      padding-block-start: 2.6rem;
+      border-inline-start: 1px solid var(--line);
+      padding-inline-start: clamp(1.5rem, 3vw, 2.5rem);
+    }
+  }
+
+  /* 上下篇 */
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--s-3);
+    margin-block: clamp(3.5rem, 8vh, 6rem) clamp(3rem, 6vh, 4rem);
+    padding-block-start: clamp(2rem, 4vh, 3rem);
+    border-block-start: 1px solid var(--hair);
+  }
+
+  .pager__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    transition: opacity var(--dur-2) ease;
+  }
+
+  .pager__item:hover { opacity: 0.6; }
+
+  .pager__item--next { align-items: flex-end; text-align: end; }
+
+  .pager__dir {
+    font-size: var(--t-micro);
+    letter-spacing: 0.08em;
+    color: var(--blue);
+  }
+
+  .pager__title {
+    font-size: clamp(1.0625rem, 1.5vw, 1.375rem);
+  }
+
+  .pager__index {
+    font-size: var(--t-micro);
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    transition: border-color var(--dur-2) ease, color var(--dur-2) ease;
+    white-space: nowrap;
+  }
+
+  .pager__index:hover { border-color: var(--blue); color: var(--blue); }
+
+  @media (max-width: 640px) {
+    .pager { grid-template-columns: 1fr 1fr; }
+    .pager__index { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  }
+</style>
+
+<script>
+  // 播放器：先加载 720p（快），播放中若网络好再切 1080p
+  document.querySelectorAll('[data-player]').forEach((fig) => {
+    const frame = fig.querySelector('.player__frame') as HTMLElement;
+    const video = fig.querySelector('.player__video') as HTMLVideoElement;
+    const btn = fig.querySelector('[data-player-play]') as HTMLButtonElement;
+    if (!frame || !video || !btn) return;
+
+    let started = false;
+
+    const startPlayback = () => {
+      if (started) return;
+      started = true;
+
+      const hd = video.dataset.src || '';
+      const sd = video.dataset.srcSd || hd;
+
+      // 先挂 720p，立刻能出画面
+      video.src = sd;
+      video.controls = true;
+      video.load();
+
+      const onCanPlay = () => {
+        video.removeEventListener('canplay', onCanPlay);
+        video.play().catch(() => {
+          // 自动播放被拦：保留控件让用户手动点
+          video.controls = true;
+        });
+        frame.classList.add('is-playing');
+      };
+
+      video.addEventListener('canplay', onCanPlay);
+
+      // 出错时回退
+      video.addEventListener('error', () => {
+        if (video.src !== hd && hd) {
+          video.src = hd;
+          video.load();
+          video.play().catch(() => {});
+        } else {
+          frame.classList.add('is-error');
+        }
+      }, { once: true });
+    };
+
+    btn.addEventListener('click', startPlayback);
+  });
+</script>

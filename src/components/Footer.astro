@@ -1,0 +1,123 @@
+---
+import { works } from '../data/works';
+---
+
+<footer class="foot" id="contact">
+  <div class="wrap">
+    <div class="foot__top">
+      <div class="foot__lead">
+        <p class="foot__eyebrow mono">OPEN TO WORK · 2026</p>
+        <h2 class="foot__title cjk-display">有片子要剪，<br />就聊聊。</h2>
+        <a class="foot__mail" href="mailto:wwx@example.com">
+          <span>wwx@example.com</span>
+          <span class="foot__mail-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <div class="foot__cols">
+        <div class="foot__col">
+          <p class="micro">作品</p>
+          <p class="foot__stat mono">{works.length}<span class="foot__unit"> 部</span></p>
+          <p class="foot__stat-label">独立成片</p>
+        </div>
+        <div class="foot__col">
+          <p class="micro">状态</p>
+          <p class="foot__stat mono">OPEN</p>
+          <p class="foot__stat-label">可入职</p>
+        </div>
+      </div>
+    </div>
+
+    <hr class="rule" />
+
+    <div class="foot__bottom">
+      <p class="micro">© 2026 WWX · 剪辑 / 后期</p>
+      <p class="micro foot__built">BUILT WITH ASTRO · SET IN INSTRUMENT SANS &amp; NOTO SERIF SC</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .foot {
+    padding-block: clamp(5rem, 12vh, 9rem) clamp(2rem, 4vh, 3rem);
+    background: var(--paper);
+  }
+
+  .foot__top {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(2.5rem, 6vw, 5rem);
+    padding-block-end: clamp(3rem, 7vh, 5rem);
+  }
+
+  @media (min-width: 860px) {
+    .foot__top { grid-template-columns: 1.4fr 1fr; align-items: end; }
+  }
+
+  .foot__eyebrow {
+    font-size: var(--t-micro);
+    letter-spacing: 0.08em;
+    color: var(--blue);
+    margin-block-end: var(--s-3);
+  }
+
+  .foot__title {
+    font-size: var(--t-h1);
+    margin-block-end: var(--s-4);
+  }
+
+  .foot__mail {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--line-strong);
+    font-family: var(--f-mono);
+    font-size: clamp(1rem, 1.6vw, 1.375rem);
+    transition: border-color var(--dur-2) ease, color var(--dur-2) ease;
+  }
+
+  .foot__mail:hover {
+    color: var(--blue);
+    border-color: var(--blue);
+  }
+
+  .foot__mail-arrow {
+    display: inline-block;
+    transition: transform var(--dur-2) var(--ease-out-expo);
+  }
+  .foot__mail:hover .foot__mail-arrow { transform: translate(3px, -3px); }
+
+  .foot__cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s-3);
+  }
+
+  .foot__stat {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    line-height: 1;
+    margin-block: 0.6rem 0.35rem;
+    color: var(--ink);
+  }
+
+  .foot__unit {
+    font-size: 0.75rem;
+    color: var(--faint);
+  }
+
+  .foot__stat-label {
+    font-size: var(--t-micro);
+    color: var(--muted);
+  }
+
+  .foot__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-2);
+    padding-block-start: var(--s-3);
+  }
+
+  .foot__built { letter-spacing: 0.08em; }
+</style>

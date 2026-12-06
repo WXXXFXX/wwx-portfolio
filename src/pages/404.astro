@@ -1,0 +1,98 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Nav from '../components/Nav.astro';
+---
+
+<BaseLayout title="404 · 素材丢失 · WWX">  <Nav dark />
+
+  <main id="main" class="nf">
+    <div class="wrap nf__inner">
+      <p class="nf__code mono">MEDIA OFFLINE</p>
+      <h1 class="nf__title cjk-display">素材丢失</h1>
+      <p class="nf__desc">
+        这一条在时间线上找不到对应的文件。<br />
+        <span class="nf__en">This clip has no corresponding file on the timeline.</span>
+      </p>
+
+      <div class="nf__strip" aria-hidden="true">
+        <span class="nf__frame"></span>
+        <span class="nf__frame nf__frame--red"></span>
+        <span class="nf__frame"></span>
+        <span class="nf__frame"></span>
+      </div>
+
+      <a class="nf__back mono" href="/">← 回到时间线开头 / BACK TO IN POINT</a>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .nf {
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    background: var(--screen);
+    color: var(--screen-ink);
+  }
+
+  .nf__inner { padding-block: clamp(4rem, 10vh, 7rem); }
+
+  .nf__code {
+    font-size: var(--t-micro);
+    letter-spacing: 0.08em;
+    color: #e5484d;
+    margin-block-end: clamp(1.5rem, 3vh, 2.5rem);
+  }
+
+  .nf__title {
+    font-size: clamp(3rem, 9vw, 8rem);
+    line-height: 1;
+    color: #fff;
+  }
+
+  .nf__desc {
+    margin-block-start: clamp(1.5rem, 3vh, 2rem);
+    font-size: var(--t-lead);
+    line-height: 1.7;
+    color: rgba(242, 242, 242, 0.6);
+  }
+
+  .nf__en {
+    font-family: var(--f-mono);
+    font-size: var(--t-meta);
+    color: rgba(242, 242, 242, 0.35);
+  }
+
+  .nf__strip {
+    display: flex;
+    gap: 4px;
+    margin-block: clamp(2.5rem, 5vh, 3.5rem);
+  }
+
+  .nf__frame {
+    width: 64px;
+    height: 40px;
+    background: rgba(242, 242, 242, 0.07);
+    border: 1px solid rgba(242, 242, 242, 0.1);
+  }
+
+  .nf__frame--red {
+    background: rgba(229, 72, 77, 0.14);
+    border-color: rgba(229, 72, 77, 0.4);
+  }
+
+  .nf__back {
+    display: inline-block;
+    font-size: var(--t-micro);
+    letter-spacing: 0.08em;
+    color: rgba(242, 242, 242, 0.5);
+    padding-block: 0.5rem;
+    border-block-end: 1px solid rgba(242, 242, 242, 0.2);
+    transition: color var(--dur-2) ease, border-color var(--dur-2) ease;
+  }
+
+  .nf__back:hover {
+    color: var(--blue-soft);
+    border-color: var(--blue-soft);
+  }
+</style>
