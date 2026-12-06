@@ -53,8 +53,10 @@
       const octx = off.getContext('2d');
       if (!octx) return;
 
-      // 字号按宽度定，保证 WX 横跨版心
-      const fs = Math.min(W * 0.62, H * 0.42);
+      // 字号由宽度主导：Instrument Sans 的 "WX" 实测宽 = 1.51 × 字号、高 = 0.75 × 字号。
+      // W*0.53 → 字母恒定占视口宽约 80%；H*0.96 是高度上限，防止矮视口顶出画面。
+      // （原来 min(W*0.62, H*0.42) 被高度卡死，1440×900 下字母只占宽 40%。）
+      const fs = Math.min(W * 0.53, H * 0.96);
       octx.fillStyle = '#000';
       octx.textAlign = 'center';
       octx.textBaseline = 'middle';
