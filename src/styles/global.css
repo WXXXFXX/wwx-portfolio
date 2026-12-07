@@ -159,7 +159,7 @@ hr, .rule {
 
 .chapter__num {
   font-family: var(--f-display);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--blue);
   line-height: 1;
@@ -170,7 +170,7 @@ hr, .rule {
 .chapter__title {
   display: block;
   font-family: var(--f-cjk-display);
-  font-size: var(--t-h2);
+  font-size: clamp(1.875rem, 3.2vw, 2.75rem);
   font-weight: 600;
   letter-spacing: 0;
   line-height: var(--lh-snug);

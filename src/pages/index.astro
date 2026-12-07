@@ -57,7 +57,6 @@ import { works, aeWorks, tc } from '../data/works';
                   preload="none"
                   aria-label={`${ae.title} 动效预览`}
                 ></video>
-                <span class="ae__dur mono">{tc(ae.duration)}</span>
                 <span class="ae__play" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
                     <path d="M8 5v14l11-7z" />
@@ -65,8 +64,11 @@ import { works, aeWorks, tc } from '../data/works';
                 </span>
               </div>
               <figcaption class="ae__cap">
-                <span class="ae__title">{ae.title}</span>
-                <span class="ae__desc mono">{ae.desc.zh}</span>
+                <span class="ae__row">
+                  <span class="ae__title">{ae.title}</span>
+                  <span class="ae__dur mono">{tc(ae.duration)}</span>
+                </span>
+                <span class="ae__desc">{ae.desc.zh}</span>
               </figcaption>
             </figure>
           ))}
@@ -322,20 +324,21 @@ import { works, aeWorks, tc } from '../data/works';
     .works__grid { grid-template-columns: 1fr; }
   }
 
-  /* ================= AE ================= */
+
+  /* ================= AE 包装 ================= */
   .ae__grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-    gap: clamp(1rem, 2vw, 1.75rem);
+    gap: clamp(1.25rem, 2.5vw, 2rem);
   }
 
   .ae__frame {
     position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    /* 小组件档：AE 卡只有约 300px 宽，用 18px 圆角会显得圆滚滚像图标 */
     border-radius: var(--r-chip);
-    background: var(--screen);
+    background: var(--paper-3);
+    isolation: isolate;
   }
 
   .ae__frame video {
@@ -346,13 +349,13 @@ import { works, aeWorks, tc } from '../data/works';
 
   .ae__play {
     position: absolute;
-    left: 8px;
-    bottom: 8px;
+    left: 10px;
+    bottom: 10px;
     display: grid;
     place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--r-full);
     background: rgba(255, 255, 255, 0.9);
     color: var(--ink);
     opacity: 0;
@@ -360,40 +363,48 @@ import { works, aeWorks, tc } from '../data/works';
     pointer-events: none;
   }
 
-  .ae__frame:hover .ae__play { opacity: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    .ae__frame:hover .ae__play { opacity: 1; }
+  }
 
   @media (hover: none) {
     .ae__play { opacity: 1; background: rgba(255, 255, 255, 0.75); }
   }
 
-  .ae__dur {
-    position: absolute;
-    right: 8px;
-    bottom: 8px;
-    font-size: var(--t-micro);
-    letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.8);
-    background: rgba(13, 20, 36, 0.62);
-    padding: 0.15rem 0.4rem;
-    border-radius: var(--r-chip);
-  }
-
   .ae__cap {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.35rem;
     margin-block-start: 0.75rem;
   }
 
-  .ae__title {
-    font-size: 0.9375rem;
-    color: var(--ink);
+  .ae__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
 
-  .ae__desc {
-    font-size: var(--t-micro);
-    letter-spacing: 0.08em;
+  /* 片名：15px -> 17px */
+  .ae__title {
+    font-size: 1.0625rem;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+
+  /* 时长：12px -> 14px，灰色 */
+  .ae__dur {
+    font-size: 0.875rem;
     color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* 描述：11px -> 14px */
+  .ae__desc {
+    font-size: 0.875rem;
+    color: var(--muted);
+    line-height: 1.5;
   }
 
   /* ================= 工具 ================= */
