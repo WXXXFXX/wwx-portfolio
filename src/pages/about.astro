@@ -7,17 +7,12 @@ import { works } from '../data/works';
 const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
 ---
 
-<BaseLayout title="关于 · WWX" description="WWX —— 剪辑师 / 后期。剪辑不是挑选镜头，是决定观众什么时候呼吸。">  <Nav current="ABOUT" />
+<BaseLayout title="关于 · WWX" description="WWX —— 剪辑师 / 后期">  <Nav current="ABOUT" />
 
   <main id="main" class="about">
     <div class="wrap">
       <header class="about__head">
-        <h1 class="about__title cjk-display" style="--d:60ms">
-          剪辑不是挑选镜头，<br />是决定观众什么时候呼吸。
-        </h1>
-        <p class="about__sub display" style="--d:120ms">
-          Editing is not choosing shots — it is deciding when the audience breathes.
-        </p>
+        <h1 class="about__title cjk-display reveal">关于</h1>
       </header>
 
       <div class="about__body">
@@ -127,24 +122,15 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
   .about { padding-block-start: clamp(7rem, 13vh, 9.5rem); }
 
   .about__head {
-    max-width: 62rem;
-    margin-block-end: clamp(3rem, 7vh, 5rem);
+    margin-block-end: clamp(2rem, 4vh, 3rem);
   }
 
   .about__title {
-    font-size: var(--t-h1);
-    line-height: 1.18;
-    letter-spacing: 0.08em;
-    text-wrap: balance;
-  }
-
-  .about__sub {
-    margin-block-start: clamp(1rem, 2vh, 1.5rem);
-    font-size: clamp(0.9375rem, 1.4vw, 1.25rem);
-    color: var(--muted);
-    letter-spacing: 0.08em;
-    font-weight: 400;
-    max-width: 48ch;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+    color: var(--ink);
   }
 
   .about__body {

@@ -5,24 +5,13 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
 ---
 
 <section class="hero" aria-labelledby="hero-title" data-hero>
-  <div class="frame-marks" aria-hidden="true">
-    <span></span><span></span><span></span><span></span>
-  </div>
-
   <div class="hero__wrap">
-    <!-- 顶行：身份 + 元信息 -->
     <header class="hero__head">
-      <p class="hero__meta mono">剪辑 / 后期 · 中国 · 2026</p>
+      <h1 class="hero__title" id="hero-title">作品集</h1>
+      <p class="hero__sub">WWX · 剪辑 / 后期</p>
     </header>
 
-    <!-- 标题：左对齐 + 第二行右缩进，制造错位 -->
-    <h1 class="hero__title" id="hero-title">
-      <span class="hero__line">影像在时间里</span>
-      <span class="hero__line hero__line--indent">重新排列</span>
-    </h1>
-
-    <!-- 主视觉：圆角卡片，落在版心内 -->
-    <figure class="hero__visual" data-scrub style="--scrub-range: -60px">
+    <figure class="hero__visual">
       <img
         class="hero__poster"
         src="/media/showreel-new-poster-800.webp"
@@ -33,315 +22,113 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
         height="1080"
         fetchpriority="high"
         decoding="async"
-        aria-hidden="true"
       />
 
-      <button class="hero__play" type="button" data-screen-open aria-label="展开播放 showreel">
+      <button class="hero__play" type="button" data-screen-open aria-label="播放 showreel">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
           <path d="M8 5v14l11-7z" />
         </svg>
-        <span class="hero__play-txt">播放 REEL · 00:17</span>
+        <span class="hero__play-txt">播放 · 00:17</span>
       </button>
     </figure>
 
-    <!-- 说明 + 数据：压在图上或紧贴图下 -->
-    <div class="hero__foot">
-      <p class="hero__lede">
-        七部成片，以及两帧之间<br />
-        那些没人看见的决定。
-      </p>
-
-      <dl class="hero__stats">
-        <div class="hero__stat">
-          <dt class="mono">7</dt>
-          <dd class="mono">部成片</dd>
-        </div>
-        <div class="hero__stat">
-          <dt class="mono">{totalMin}</dt>
-          <dd class="mono">分钟</dd>
-        </div>
-      </dl>
+    <div class="hero__meta">
+      <span class="mono">{works.length} 部作品</span>
+      <span class="mono">{totalMin} 分钟</span>
     </div>
-  </div>
-
-  <!-- 移动端：底部补一个精选作品预告，填补空白 -->
-  <div class="hero__mobile-teaser" aria-hidden="true">
-    <span class="hero__teaser-line"></span>
-    <span class="hero__teaser-label mono">WORKS · 07</span>
-  </div>
-
-  <div class="hero__scroll-row">
-    <a class="hero__scroll mono" href="#works">向下 / SCROLL</a>
   </div>
 </section>
 
 <style>
   .hero {
-    position: relative;
-    /* 下边距 ≥ 1.3× 上边距（gate 44） */
-    padding-block: clamp(4rem, 6vh, 5rem) clamp(2rem, 4vh, 3rem);
-    overflow: hidden;
+    padding-block: clamp(6rem, 12vh, 9rem) clamp(3rem, 6vh, 5rem);
   }
 
   .hero__wrap {
-    padding-inline: var(--gutter);
     max-width: var(--container);
     margin-inline: auto;
+    padding-inline: var(--gutter);
   }
 
-  /* ---------- 顶行 ---------- */
   .hero__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--s-3);
-    margin-block-end: clamp(1rem, 2.5vh, 1.75rem);
+    margin-block-end: clamp(2rem, 4vh, 3rem);
   }
 
-  .hero__meta {
-    font-size: var(--t-micro);
-    letter-spacing: 0.08em;
-    color: var(--muted);
-  }
-
-  /* ---------- 标题：错位 ---------- */
   .hero__title {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
     font-family: var(--f-cjk-display);
+    font-size: clamp(2.5rem, 5vw, 4rem);
     font-weight: 600;
-    font-size: clamp(2.25rem, 4.6vw, 4.25rem);
-    line-height: 1.08;
-    letter-spacing: 0;
-    color: var(--ink);
-    margin-block-end: clamp(1.5rem, 3vw, 2.75rem);
-  }
-
-  .hero__line {
-    display: block;
-    text-wrap: balance;
-  }
-
-  /* 第二行向右缩进 14% —— 错位制造张力。
-     墨色而非蓝色：首屏原来有三处蓝（标题第二行、7 / 23 两个数字、播放按钮），
-     蓝色是「一个信号」，三处一起用就互相稀释。蓝色留给播放按钮这个唯一的动作。 */
-  .hero__line--indent {
-    margin-inline-start: clamp(1.5rem, 14vw, 11rem);
+    letter-spacing: 0.01em;
+    line-height: 1.1;
     color: var(--ink);
   }
 
-  /* ---------- 主视觉：圆角卡片，比文字版心更宽 ----------
-     四周留白，圆角恒定。不用满出血 —— 硬边贴边会把标题区挤成一条窄缝，
-     也和作品卡的圆角语言不一致。卡片是静态的：滚动驱动的缩放留给作品卡，
-     一个元素只做一件事。
+  .hero__sub {
+    margin-block-start: 0.75rem;
+    font-size: 1rem;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
 
-     宽度上限 96rem 而非版心的 88rem：媒体比文字宽一级，形成层级。
-     1920 视口下版心两侧各空 256px，卡片若跟着版心会只占 65%，页面显空。 */
   .hero__visual {
-    --hero-w: min(100vw - 2 * var(--gutter), 96rem);
     position: relative;
-    z-index: 1;
-    width: var(--hero-w);
-    margin-inline: calc((var(--hero-w) - 100%) / -2);
-    aspect-ratio: 16 / 5.6;
+    margin: 0;
+    border-radius: var(--r-stage);
     overflow: hidden;
     background: var(--paper-3);
-    border-radius: var(--r-stage);
+    aspect-ratio: 16 / 9;
+    max-height: min(62vh, 620px);
   }
 
-  .hero__video {
+  .hero__poster {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 42%;
-    /* 移除 filter：视频上叠加 filter 会让 GPU 每帧重新光栅化 */
-
   }
 
-  /* 播放按钮：贴右下，圆角胶囊。苹果式 hover：只变色 + 极轻位移，不弹跳 */
   .hero__play {
     position: absolute;
-    right: clamp(1rem, 3vw, 2.5rem);
-    bottom: clamp(1.5rem, 4vw, 3rem);
+    right: clamp(1rem, 2.5vw, 2rem);
+    bottom: clamp(1rem, 2.5vw, 2rem);
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.7rem 1.15rem 0.7rem 0.95rem;
+    gap: 0.5rem;
+    padding: 0.7rem 1.1rem 0.7rem 0.9rem;
     border-radius: var(--r-full);
     background: var(--blue);
-    color: var(--pure);
-    box-shadow: var(--shadow-s);
-    transition: transform var(--dur-1) var(--ease-out-expo),
-                background var(--dur-1) var(--ease-soft);
+    color: #fff;
+    transition: transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1),
+                background 200ms ease;
   }
 
   .hero__play:hover {
-    transform: translateY(-1px);
+    transform: translateY(-2px);
     background: var(--blue-deep);
   }
 
   .hero__play-txt {
     font-family: var(--f-mono);
-    font-size: var(--t-micro);
-    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
   }
 
-  /* ---------- 说明 + 数据 ---------- */
-  .hero__foot {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: clamp(1rem, 2.5vw, 2rem);
-    margin-block-start: clamp(1rem, 2.5vh, 1.75rem);
-  }
-
-  @media (min-width: 800px) {
-    .hero__foot {
-      grid-template-columns: minmax(0, 34ch) 1fr;
-      align-items: end;
-    }
-  }
-
-  .hero__lede {
-    font-size: var(--t-lead);
-    line-height: 1.7;
-    color: var(--body);
-    text-wrap: pretty;
-  }
-
-  .hero__stats {
+  .hero__meta {
     display: flex;
-    gap: clamp(1.5rem, 4vw, 3.5rem);
-    justify-content: flex-start;
-  }
-
-  @media (min-width: 800px) {
-    .hero__stats { justify-content: flex-end; }
-  }
-
-  .hero__stat { display: flex; flex-direction: column; gap: 0.25rem; }
-
-  .hero__stat dt {
-    font-size: clamp(1.5rem, 2.2vw, 2rem);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-    line-height: 1;
-  }
-
-  .hero__stat dd {
-    font-size: var(--t-micro);
-    letter-spacing: 0.08em;
+    gap: 2rem;
+    margin-block-start: 1.25rem;
+    font-size: 0.875rem;
     color: var(--muted);
   }
-
-  /* ---------- 滚动提示 ----------
-     链接宽度收到文字本身：原来是 display:block + 版心宽，
-     实测 1408×21px —— 整行可点但只有 21px 高，视觉上却只是左下一行小字，
-     手指点不准、鼠标也容易误触。
-     外层行负责对齐，链接本身只有文字那么宽。 */
-  /* 移动端预告：只在窄屏显示 */
-  .hero__mobile-teaser {
-    display: none;
-  }
-
-  @media (max-width: 700px) {
-    .hero__mobile-teaser {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      margin-block-start: auto;
-      padding-block: clamp(2rem, 5vh, 3rem) 0;
-      padding-inline-end: var(--gutter);
-      max-width: 100%;
-      overflow: hidden;
-      justify-content: flex-end;
-    }
-
-    .hero__teaser-line {
-      flex: 1;
-      min-width: 1rem;
-      height: 1px;
-      background: linear-gradient(to right, transparent, var(--line));
-    }
-
-    .hero__teaser-label {
-      font-size: 0.6875rem;
-      letter-spacing: 0.14em;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-  }
-
-  .hero__scroll-row {
-    max-width: var(--container);
-    margin-inline: auto;
-    padding-inline: var(--gutter);
-    margin-block-start: clamp(0.5rem, 1vh, 0.75rem);
-  }
-
-  .hero__scroll {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    font-size: var(--t-micro);
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    transition: color var(--dur-2) var(--ease-soft);
-  }
-
-  .hero__scroll:hover { color: var(--blue); }
 
   @media (max-width: 700px) {
     .hero {
-      /* 移动端撑满一屏，内容用 auto margin 分布 */
-      min-height: 100svh;
-      height: auto;
-      padding-block: clamp(4.5rem, 9vh, 5.5rem) clamp(2rem, 4vh, 3rem);
+      padding-block: clamp(5rem, 10vh, 6.5rem) clamp(2rem, 4vh, 3rem);
     }
-    .hero__inner {
-      min-height: calc(100svh - clamp(6.5rem, 13vh, 8.5rem));
-      display: flex;
-      flex-direction: column;
-      gap: clamp(1.25rem, 3vh, 2rem);
-    }
-    /* 移动端主视觉：保持圆角卡片，不要出血（出血会露出右侧空白） */
-    .hero__visual {
-      margin-inline: 0;
-      border-radius: var(--r-stage);
-    }
-    .hero__foot {
-      margin-block-start: 0;
-    }
-    .hero__scroll-row {
-      margin-block-start: auto;
-      padding-block-end: 1rem;
-    }
-    .hero__title { font-size: clamp(2.25rem, 9.5vw, 3.25rem); }
-    .hero__line--indent { margin-inline-start: clamp(1rem, 8vw, 3rem); }
-    .hero__visual { aspect-ratio: 16 / 11; }
-    .hero__meta { display: none; }
-    .hero__foot { margin-block-start: 1rem; }
-    .hero__scroll-row { margin-block-start: 0.5rem; }
+    .hero__title { font-size: clamp(2rem, 9vw, 2.75rem); }
+    .hero__visual { aspect-ratio: 4 / 3; }
+    .hero__meta { gap: 1.25rem; font-size: 0.8125rem; }
   }
 </style>
-
-<script is:inline>
-  // 选源必须同步执行，晚了浏览器已经按默认 src 发出请求。
-  // 窄屏 / 省流模式用 720p（2.2MB），其余用 1080p（4.4MB）。
-  (function () {
-    var v = document.querySelector('.hero__video');
-    if (!v) return;
-    var hd = v.getAttribute('data-src-hd');
-    var sd = v.getAttribute('data-src-sd');
-    var conn = navigator.connection || {};
-    var weak = conn.saveData || /^(slow-2g|2g|3g)$/.test(conn.effectiveType || '');
-    var narrow = window.matchMedia('(max-width: 820px)').matches;
-    v.src = (weak || narrow) ? sd : hd;
-    v.dataset.picked = (weak || narrow) ? 'sd' : 'hd';
-  })();
-</script>
 
 <script>
   const btn = document.querySelector('[data-screen-open]') as HTMLButtonElement | null;
@@ -352,15 +139,14 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
       overlay.className = 'lightbox';
       overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-modal', 'true');
-      overlay.setAttribute('aria-label', 'Showreel 播放');
+      overlay.setAttribute('aria-label', 'Showreel');
 
       const inner = document.createElement('div');
       inner.className = 'lightbox__inner';
 
       const v = document.createElement('video');
-      // 展开播放一律用 1080p：用户主动点开，值得给最好的
-      v.src = '/media/showreel-new-720.mp4?v=4';
-      v.poster = '/media/showreel-new-poster.webp?v=4';
+      v.src = '/media/showreel-new-1080.mp4';
+      v.poster = '/media/showreel-new-poster.webp';
       v.controls = true;
       v.autoplay = true;
       v.playsInline = true;
@@ -370,18 +156,13 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
       const close = document.createElement('button');
       close.className = 'lightbox__close';
       close.type = 'button';
-      close.setAttribute('aria-label', '关闭播放');
+      close.setAttribute('aria-label', '关闭');
       close.innerHTML = '<span></span><span></span>';
 
-      const hint = document.createElement('p');
-      hint.className = 'lightbox__hint mono';
-      hint.textContent = 'ESC / 点击空白处关闭';
-
-      inner.append(v, hint);
+      inner.append(v);
       overlay.append(inner, close);
       document.body.append(overlay);
       document.body.style.overflow = 'hidden';
-
       requestAnimationFrame(() => overlay.classList.add('is-open'));
 
       const prevFocus = document.activeElement as HTMLElement | null;
@@ -391,13 +172,12 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
         overlay.classList.remove('is-open');
         document.body.style.overflow = '';
         v.pause();
-        setTimeout(() => overlay.remove(), 420);
+        setTimeout(() => overlay.remove(), 380);
         document.removeEventListener('keydown', onKey);
         prevFocus?.focus();
       };
 
       const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeAll(); };
-
       close.addEventListener('click', closeAll);
       overlay.addEventListener('click', (e) => { if (e.target === overlay) closeAll(); });
       document.addEventListener('keydown', onKey);
@@ -414,43 +194,25 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     place-items: center;
     padding: clamp(1rem, 4vw, 3.5rem);
     background: rgba(13, 20, 36, 0);
-    backdrop-filter: blur(0px);
-    transition: background 420ms var(--ease-editorial), backdrop-filter 420ms var(--ease-soft);
+    transition: background 380ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-
-  .lightbox.is-open {
-    background: rgba(13, 20, 36, 0.92);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
-
+  .lightbox.is-open { background: rgba(13, 20, 36, 0.94); }
   .lightbox__inner {
     width: 100%;
     max-width: 76rem;
     opacity: 0;
     transform: scale(0.97);
-    transition: opacity 460ms var(--ease-editorial), transform 460ms var(--ease-editorial);
+    transition: opacity 400ms cubic-bezier(0.16, 1, 0.3, 1),
+                transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-
   .lightbox.is-open .lightbox__inner { opacity: 1; transform: none; }
-
   .lightbox__video {
     width: 100%;
     aspect-ratio: 16 / 9;
     background: #000;
-    border-radius: var(--r-stage);
+    border-radius: var(--r-l);
     display: block;
-    box-shadow: 0 32px 80px -32px rgba(0, 0, 0, 0.6);
   }
-
-  .lightbox__hint {
-    margin-block-start: 1rem;
-    text-align: center;
-    font-size: var(--t-micro);
-    letter-spacing: 0.08em;
-    color: rgba(242, 246, 255, 0.4);
-  }
-
   .lightbox__close {
     position: fixed;
     top: clamp(1rem, 3vh, 2rem);
@@ -460,23 +222,16 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: rgba(242, 246, 255, 0.1);
-    backdrop-filter: blur(10px);
-    transition: background 240ms var(--ease-soft);
+    background: rgba(255, 255, 255, 0.1);
+    transition: background 200ms ease;
   }
-
-  .lightbox__close:hover { background: rgba(242, 246, 255, 0.22); }
-
+  .lightbox__close:hover { background: rgba(255, 255, 255, 0.2); }
   .lightbox__close span {
     position: absolute;
     width: 14px;
     height: 1px;
-    background: rgba(242, 246, 255, 0.9);
+    background: rgba(255, 255, 255, 0.9);
   }
   .lightbox__close span:first-child { transform: rotate(45deg); }
   .lightbox__close span:last-child { transform: rotate(-45deg); }
-
-  @media (prefers-reduced-motion: reduce) {
-    .lightbox, .lightbox__inner { transition-duration: 0.01ms; }
-  }
 </style>
