@@ -5,8 +5,6 @@ import '@fontsource/instrument-sans/500.css';
 import '@fontsource/instrument-sans/600.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
-import '@fontsource/noto-serif-sc/600.css';
-import '@fontsource/noto-serif-sc/700.css';
 import '../styles/global.css';
 import BackToTop from '../components/BackToTop.astro';
 
@@ -47,10 +45,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     <meta property="og:locale" content="zh_CN" />
     <meta name="twitter:card" content="summary_large_image" />
 
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/noto-serif-sc-subset.woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
     {preloadHeroPoster && (
-      <link rel="preload" as="image" href="/media/showreel-new-poster.jpg?v=4" fetchpriority="high" />
+      <link rel="preload" as="image" href="/media/showreel-new-poster.webp?v=4" fetchpriority="high" />
     )}
 
     <script is:inline>

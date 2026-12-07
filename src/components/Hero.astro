@@ -27,7 +27,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
         class="hero__video"
         data-src-hd="/media/showreel-new-1080.mp4?v=4"
         data-src-sd="/media/showreel-new-720.mp4?v=4"
-        poster="/media/showreel-new-poster.jpg?v=4"
+        poster="/media/showreel-new-poster.webp?v=4"
         muted
         loop
         playsinline
@@ -257,10 +257,31 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
 
   @media (max-width: 700px) {
     .hero {
-      /* 移动端不需要撑满一屏，内容到哪算哪 */
+      /* 移动端撑满一屏，避免底部大片空白 */
+      min-height: 100svh;
       height: auto;
-      min-height: 0;
       padding-block: clamp(4.5rem, 9vh, 5.5rem) clamp(1.5rem, 3vh, 2rem);
+      display: flex;
+      flex-direction: column;
+    }
+    .hero__inner {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(1.5rem, 4vh, 2.5rem);
+    }
+    /* 移动端主视觉铺满宽度，去掉两侧留白 */
+    .hero__visual {
+      margin-inline: calc(var(--gutter) * -1);
+      border-radius: 0;
+    }
+    .hero__foot {
+      margin-block-start: 0;
+    }
+    .hero__scroll-row {
+      margin-block-start: auto;
+      padding-block-end: 1rem;
     }
     .hero__title { font-size: clamp(2.25rem, 9.5vw, 3.25rem); }
     .hero__line--indent { margin-inline-start: clamp(1rem, 8vw, 3rem); }
@@ -305,7 +326,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
       const v = document.createElement('video');
       // 展开播放一律用 1080p：用户主动点开，值得给最好的
       v.src = '/media/showreel-new-1080.mp4?v=4';
-      v.poster = '/media/showreel-new-poster.jpg?v=4';
+      v.poster = '/media/showreel-new-poster.webp?v=4';
       v.controls = true;
       v.autoplay = true;
       v.playsInline = true;

@@ -25,7 +25,7 @@ const mediaLabel = 'MASTER · 720p · H.264';
 <BaseLayout
   title={`${work.title} · WWX`}
   description={work.summary.zh}
-  ogImage={`/media/${work.media}-poster.jpg`}
+  ogImage={`/media/${work.media}-poster.webp`}
 >  <Nav current="WORK" />
 
   <main id="main" class="detail">
@@ -59,7 +59,7 @@ const mediaLabel = 'MASTER · 720p · H.264';
         <div class="player__frame" data-state="idle">
           <video
             class="player__video"
-            poster={`/media/${work.media}-poster.jpg`}
+            poster={`/media/${work.media}-poster.webp`}
             data-src={`/media/${mediaFile}?v=2`}
             data-src-sd={`/media/${work.media}-720.mp4?v=2`}
             playsinline

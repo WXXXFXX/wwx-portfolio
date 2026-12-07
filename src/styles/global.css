@@ -1,6 +1,22 @@
 @import './tokens.css';
 
 /* ============================================================
+   字体：Noto Serif SC 子集
+   全量字体 1494KB / 101 个分片 CSS 211KB。
+   本站在 src 里实际只用 836 个汉字 + 标点，子集化后 154KB 单文件。
+   代价：新增文案若用到生僻字，需要重新跑 scripts/subset-font.py。
+   ============================================================ */
+@font-face {
+  font-family: 'Noto Serif SC Subset';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/noto-serif-sc-subset.woff2') format('woff2');
+  unicode-range: U+3000-303F, U+4E00-9FFF, U+FF00-FFEF, U+0020-007E;
+}
+
+
+/* ============================================================
    1. RESET
    ============================================================ */
 *, *::before, *::after { box-sizing: border-box; }
@@ -746,4 +762,54 @@ body {
 /* --- 章节编号：hover 时点亮 --- */
 .chapter__num {
   transition: color var(--dur-2) var(--ease-soft);
+}
+
+/* ============================================================
+   移动端专项优化
+   ============================================================ */
+
+@media (max-width: 700px) {
+  /* 1. 触控目标 ≥ 44px */
+  .nav__link,
+  .hero__play,
+  .foot__mail,
+  .work__link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* 2. 去掉 hover 残留效果（触屏没有 hover） */
+  .work__link:hover .work__poster {
+    transform: none;
+  }
+
+  .lift:hover {
+    transform: none;
+  }
+
+  /* 3. 滚动惯性 */
+  html {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 4. 移动端字号上调（小屏阅读） */
+  .work__summary {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+
+  .hero__lede {
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+}
+
+/* ============================================================
+   减少动画偏好：已在前文处理，此处补充触控反馈
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .work__link:active .work__poster {
+    transform: none !important;
+  }
 }

@@ -42,7 +42,7 @@
   /* --- 字体 --- */
   --f-display: "Instrument Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --f-cjk-display: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+  --f-cjk-display: "Noto Serif SC Subset", "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
   --f-cjk: "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC",
           "Microsoft YaHei", system-ui, sans-serif;
 
