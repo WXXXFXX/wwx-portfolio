@@ -125,21 +125,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
         const p = Math.min(1, Math.max(0, passed / (c.height + vh)));
         c.el.style.setProperty('--p', p.toFixed(3));
       }
-
-      // 3. 导航明暗（用缓存 navH，不读布局）
-      if (nav) {
-        const probe = y + navH * 0.55;
-        let onDark = false;
-        const darkSections = document.querySelectorAll('[data-nav-theme="dark"]');
-        for (const s of darkSections) {
-          const el = s as HTMLElement;
-          const top = el.offsetTop;
-          const bottom = top + el.offsetHeight;
-          if (probe >= top && probe <= bottom) { onDark = true; break; }
-        }
-        nav.classList.toggle('is-over', onDark);
-        nav.classList.toggle('is-solid', !onDark && y > 16);
-      }
     };
 
     const onScroll = () => {

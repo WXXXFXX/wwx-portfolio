@@ -3,17 +3,20 @@ interface Props { current?: string; dark?: boolean }
 const { current = '', dark = false } = Astro.props;
 
 const links = [
-  { href: '/#works', label: '作品', en: 'WORK' },
-  { href: '/about', label: '关于', en: 'ABOUT' },
-  { href: '/#contact', label: '联系', en: 'CONTACT' },
+  { href: '/#works', label: '作品', en: 'WORK', key: 'WORK' },
+  { href: '/about', label: '关于', en: 'ABOUT', key: 'ABOUT' },
+  { href: '/#contact', label: '联系', en: 'CONTACT', key: 'CONTACT' },
 ];
 ---
 
+<!-- 导航：按 Linear / Vercel / Stripe / Resend 实测规范
+     72px 固定高度 + 滚动后毛玻璃实底 + 1px hairline 阴影（不用 border，零布局抖动）
+     当前页用 aria-current + 字重 + 颜色三件套标记 -->
 <header class:list={['nav', { 'nav--dark': dark }]} data-nav>
-  <div class="nav__inner wrap">
+  <div class="nav__inner">
     <a href="/" class="nav__mark" aria-label="WWX 首页">
       <span class="nav__mark-text">WWX</span>
-      <span class="nav__mark-rule"></span>
+      <span class="nav__mark-rule" aria-hidden="true"></span>
       <span class="nav__mark-sub">剪辑 / 后期</span>
     </a>
 
@@ -21,9 +24,10 @@ const links = [
       {links.map((l) => (
         <a
           href={l.href}
-          class:list={['nav__link', { 'is-current': current === l.en }]}
+          class:list={['nav__link', { 'is-current': current === l.key }]}
+          aria-current={current === l.key ? 'page' : undefined}
         >
-          <span class="nav__link-zh underline">{l.label}</span>
+          <span class="nav__link-zh">{l.label}</span>
           <span class="nav__link-en">{l.en}</span>
         </a>
       ))}
@@ -32,139 +36,157 @@ const links = [
 </header>
 
 <style>
+  /* 高度恒定 72px，滚动不变矮（避免 layout shift） */
   .nav {
     position: fixed;
     inset-block-start: 0;
     inset-inline: 0;
-    z-index: 50;
-    padding-block: clamp(1rem, 2.2vh, 1.6rem);
+    z-index: 100;
+    height: 72px;
+    display: flex;
+    align-items: center;
     color: var(--ink);
     background: transparent;
-    transition: background 400ms var(--ease-keynote),
-                color 400ms var(--ease-keynote),
-                box-shadow 400ms var(--ease-keynote);
+    /* 用阴影画 hairline：不参与布局，滚动时不抖动 */
+    box-shadow: 0 1px 0 0 transparent;
+    transition: background 120ms cubic-bezier(0.25, 1, 0.5, 1),
+                box-shadow 120ms cubic-bezier(0.25, 1, 0.5, 1),
+                backdrop-filter 120ms cubic-bezier(0.25, 1, 0.5, 1);
   }
 
-  /* 滚过 hero 后：纸色实底 + 细线 */
-  .nav.is-solid {
-    background: var(--paper);
-    box-shadow: 0 1px 0 var(--line);
+  /* 滚动后：毛玻璃实底 + hairline（Linear 实测 20px blur + #00000014 边） */
+  .nav.is-scrolled {
+    background: rgba(247, 249, 252, 0.82);
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    box-shadow: 0 1px 0 0 rgba(15, 20, 32, 0.08);
   }
 
   .nav__inner {
+    width: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--s-4);
   }
 
+  /* ---------- 标识 ---------- */
   .nav__mark {
     display: flex;
     align-items: center;
     gap: 0.75rem;
+    text-decoration: none;
+    color: inherit;
   }
 
   .nav__mark-text {
     font-family: var(--f-display);
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    color: currentColor;
+    letter-spacing: -0.01em;
+    color: var(--ink);
   }
 
   .nav__mark-rule {
     width: 1.5rem;
     height: 1px;
     background: currentColor;
-    opacity: 0.24;
+    opacity: 0.22;
   }
 
   .nav__mark-sub {
     font-family: var(--f-mono);
-    font-size: var(--t-micro);
-    letter-spacing: 0.08em;
-    color: currentColor;
-    opacity: 0.55;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: var(--muted);
   }
 
+  /* ---------- 链接 ---------- */
   .nav__links {
     display: flex;
     align-items: center;
-    gap: clamp(1.25rem, 3vw, 2.75rem);
+    gap: 0.25rem;
   }
 
+  /* 药丸 hover 态（Linear 实测：32px 高、12px 内边距、9999px 圆角、8% 背景） */
   .nav__link {
     position: relative;
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 0.4rem;
-    padding-block: 0.35rem;
-    font-size: 0.9375rem;
+    height: 34px;
+    padding-inline: 0.75rem;
+    border-radius: var(--r-full);
+    font-size: 0.875rem;
     font-weight: 500;
-    color: currentColor;
-    opacity: 0.72;
-    transition: opacity var(--dur-2) var(--ease-soft);
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: background 140ms cubic-bezier(0.25, 1, 0.5, 1),
+                color 140ms cubic-bezier(0.25, 1, 0.5, 1);
   }
 
-  .nav__link::after {
-    content: '';
-    position: absolute;
-    inset-block-end: 0;
-    inset-inline-start: 0;
-    width: 100%;
-    height: 1px;
-    background: var(--blue);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--dur-3) var(--ease-keynote);
+  .nav__link:hover {
+    background: rgba(15, 20, 32, 0.06);
+    color: var(--ink);
   }
 
-  .nav__link:hover { opacity: 1; }
-  .nav__link:hover::after { transform: scaleX(1); }
-
-  .nav__link.is-current { opacity: 1; color: var(--blue); }
-  .nav__link.is-current::after { transform: scaleX(1); }
+  /* 当前页：字重 + 颜色 + 背景三通道（Stripe 实测做法） */
+  .nav__link.is-current {
+    color: var(--blue);
+    font-weight: 600;
+    background: rgba(57, 100, 254, 0.08);
+  }
 
   .nav__link-en {
     font-family: var(--f-mono);
-    font-size: var(--t-micro);
-    letter-spacing: 0.08em;
-    opacity: 0.45;
-    font-variant-ligatures: none;
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    opacity: 0.55;
   }
 
-  /* 404 等纯暗页面 */
-  .nav--dark { color: var(--screen-ink); }
+  .nav__link.is-current .nav__link-en {
+    opacity: 0.8;
+  }
 
-  @media (max-width: 640px) {
-    /* 窄屏收起英文副标、保留中文。
-       原来收的是中文（.nav__link-zh），只剩 WORK / ABOUT / CONTACT —— 但中文
-       「作品 关于 联系」各两个字，实测比英文更窄：藏中文既让导航变长，
-       又让全中文的站点在窄屏上变成英文导航。 */
-    .nav__mark-sub, .nav__mark-rule, .nav__link-en { display: none; }
+  /* ---------- 焦点环 ---------- */
+  .nav__link:focus-visible,
+  .nav__mark:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+  }
+
+  /* ---------- 深色页（404） ---------- */
+  .nav--dark { color: var(--screen-ink); }
+  .nav--dark .nav__mark-text { color: var(--screen-ink); }
+  .nav--dark .nav__mark-sub { color: rgba(242, 246, 255, 0.6); }
+  .nav--dark .nav__link { color: rgba(242, 246, 255, 0.75); }
+  .nav--dark .nav__link:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+  .nav--dark .nav__link.is-current { color: var(--blue-soft); background: rgba(107, 140, 255, 0.15); }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 720px) {
+    .nav { height: 60px; }
+    .nav__mark-sub,
+    .nav__link-en { display: none; }
+    .nav__link { padding-inline: 0.6rem; font-size: 0.875rem; }
   }
 </style>
 
-  <script>
-  // 滚动后给导航加纸色实底。暗色页（404）保持透明，不加底。
-  const nav = document.querySelector('[data-nav]') as HTMLElement | null;
-
-  if (nav && !nav.classList.contains('nav--dark')) {
+<script>
+  // 滚动后切换毛玻璃实底（Linear / Vercel 的 data-scrolled 模式）
+  const nav = document.querySelector('[data-nav]');
+  if (nav) {
     let raf = 0;
-
     const update = () => {
       raf = 0;
-      nav.classList.toggle('is-solid', window.scrollY > 16);
+      nav.classList.toggle('is-scrolled', window.scrollY > 8);
     };
-
     window.addEventListener('scroll', () => {
       if (!raf) raf = requestAnimationFrame(update);
     }, { passive: true });
-    window.addEventListener('resize', () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    }, { passive: true });
-
-    window.addEventListener('load', update);
     update();
   }
 </script>
