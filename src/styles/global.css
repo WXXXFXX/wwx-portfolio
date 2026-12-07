@@ -223,7 +223,6 @@ hr, .rule {
   );
   opacity: 0;
   transition: opacity 400ms ease;
-  will-change: transform;
 }
 
 .bg-cursor.is-live { opacity: 1; }
@@ -574,7 +573,6 @@ body {
     opacity var(--dur-5) var(--ease-enter),
     transform var(--dur-5) var(--ease-enter);
   transition-delay: var(--d, 0ms);
-  will-change: opacity, transform;
 }
 
 .reveal.is-in {
@@ -618,12 +616,10 @@ body {
 /* --p 由 JS 写入（0..1），元素用它驱动 transform */
 .scrub {
   transform: translateY(calc(var(--p, 0) * var(--scrub-range, -40px)));
-  will-change: transform;
 }
 
 .scrub-scale {
   transform: scale(calc(1 + var(--p, 0) * 0.04));
-  will-change: transform;
 }
 
 .scrub-fade {
@@ -637,7 +633,6 @@ body {
     transition:
       transform var(--dur-3) var(--ease-soft),
       box-shadow var(--dur-3) var(--ease-soft);
-    will-change: transform;
   }
 
   .lift:hover {
@@ -747,7 +742,6 @@ body {
 /* --- Hero 主视觉：随滚动轻微上移（视差） --- */
 .hero__visual {
   transform: translateY(calc(var(--p, 0) * -40px));
-  will-change: transform;
 }
 
 /* --- Hero 滚动提示：呼吸 --- */
@@ -759,7 +753,6 @@ body {
 @media (hover: hover) and (pointer: fine) {
   .ae__frame {
     transition: transform var(--dur-3) var(--ease-soft);
-    will-change: transform;
   }
 
   .ae__frame:hover {
@@ -851,3 +844,8 @@ body {
     transform: none !important;
   }
 }
+
+/* ============================================================
+   离屏渲染优化
+   content-visibility: auto 让浏览器跳过视口外内容的布局与绘制
+   ============================================================ */

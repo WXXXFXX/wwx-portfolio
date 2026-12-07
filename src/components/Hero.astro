@@ -25,7 +25,9 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     <figure class="hero__visual" data-scrub style="--scrub-range: -60px">
       <img
         class="hero__poster"
-        src="/media/showreel-new-poster.webp?v=4"
+        src="/media/showreel-new-poster-800.webp"
+        srcset="/media/showreel-new-poster-800.webp 800w, /media/showreel-new-poster.webp 1920w"
+        sizes="(max-width: 900px) 100vw, 1200px"
         alt=""
         width="1920"
         height="1080"
