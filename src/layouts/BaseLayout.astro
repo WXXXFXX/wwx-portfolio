@@ -18,7 +18,7 @@ interface Props {
 
 const {
   title,
-  description = 'WWX —— 剪辑 / 后期。影像在时间里重新排列。',
+  description = 'WWX —— 剪辑 / 后期。7 部成片，23 分钟。',
   ogImage = '/og.png',
   preloadHeroPoster = false,
 } = Astro.props;
@@ -41,7 +41,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogImage} />
+    <meta property="og:image" content={new URL(ogImage, Astro.site).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:site_name" content="WWX" />
     <meta property="og:locale" content="zh_CN" />
     <meta name="twitter:card" content="summary_large_image" />
 

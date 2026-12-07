@@ -4,3 +4,6 @@ dist/
 .shots/
 .DS_Store
 *.log
+
+# 部署专用构建（含剔除1080p的瘦身包）
+dist-deploy/
