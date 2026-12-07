@@ -63,6 +63,12 @@ const outTc = tc(work.duration);
 <style>
   .work { min-width: 0; }
 
+  .work__link:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 4px;
+    border-radius: var(--r-frame);
+  }
+
   .work__link { display: block; }
 
   .work__media {
@@ -95,6 +101,7 @@ const outTc = tc(work.duration);
 
   @media (hover: hover) and (pointer: fine) {
     .work__link:hover .work__poster { transform: scale(1.04); }
+    .work__link:hover .work__title { color: var(--blue); }
   }
 
   .work__sprite {

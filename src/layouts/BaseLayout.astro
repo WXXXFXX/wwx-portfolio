@@ -438,7 +438,31 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     }, { passive: true });
   };
 
+  // 锚点平滑滚动（避免瞬间跳转的突兀感）
+  const initSmoothAnchors = () => {
+    if ((window as any).__anchorBound) return;
+    (window as any).__anchorBound = true;
+
+    document.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement)?.closest('a[href^="#"], a[href^="/#"]') as HTMLAnchorElement | null;
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      const id = href.replace(/^\//, '').replace(/^#/, '');
+      if (!id) return;
+
+      // 已经在首页：直接平滑滚动，不重载
+      if (window.location.pathname === '/' || window.location.pathname === '/index.html') {
+        const target = document.getElementById(id);
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+        history.pushState(null, '', href);
+      }
+    });
+  };
+
   const initAll = () => {
+    initSmoothAnchors();
     initCursorFollow();
     initScrollController();
     initReveal();
@@ -470,4 +494,5 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     transition: transform var(--dur-2) var(--ease-out-expo);
   }
   .skip:focus { transform: translateY(calc(1rem + 100px)); }
+  .skip:hover { background: var(--blue); color: #fff; }
 </style>

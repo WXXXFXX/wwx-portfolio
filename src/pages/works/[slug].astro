@@ -525,7 +525,10 @@ const mediaLabel = 'MASTER · 720p · H.264';
     transition: opacity 200ms ease;
   }
 
-  .pager__item:hover { opacity: 0.6; }
+  .pager__item:hover .pager__title { color: var(--blue); }
+  .pager__item:hover .pager__dir { color: var(--blue-deep); }
+  .pager__title { transition: color 180ms ease; }
+  .pager__dir { transition: color 180ms ease; }
 
   .pager__item--next { align-items: flex-end; text-align: end; }
 
