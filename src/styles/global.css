@@ -170,7 +170,7 @@ hr, .rule {
 .chapter__title {
   display: block;
   font-family: var(--f-cjk-display);
-  font-size: clamp(1.875rem, 3.2vw, 2.75rem);
+  font-size: clamp(2.25rem, 3.8vw, 3.25rem);
   font-weight: 600;
   letter-spacing: 0;
   line-height: var(--lh-snug);
@@ -197,10 +197,9 @@ hr, .rule {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  /* 纯 CSS 网格：GPU 合成，滚动零重绘 */
   background-image:
-    linear-gradient(to right, rgba(57, 100, 254, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(57, 100, 254, 0.055) 1px, transparent 1px);
+    linear-gradient(to right, rgba(57, 100, 254, 0.13) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(57, 100, 254, 0.13) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 

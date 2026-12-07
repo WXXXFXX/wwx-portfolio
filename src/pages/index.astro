@@ -290,37 +290,15 @@ import { works, aeWorks, tc } from '../data/works';
 
   /* 轨道写成等宽 calc，而不是 minmax(0, 1fr)：1fr 的余数分配会让个别轨道差 1/64px，
      同跨度的两张卡就出现两个宽度（实测 830.65 / 830.66）。 */
+  /* 作品网格：规整 2 列，HR 扫读时视线稳定 */
   .works__grid {
-    --g: clamp(1.5rem, 2.5vw, 2.5rem);
     display: grid;
-    grid-template-columns: repeat(12, calc((100% - 11 * var(--g)) / 12));
-    column-gap: var(--g);
-    row-gap: clamp(2.5rem, 5vw, 4rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2.5rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 3rem);
     align-items: start;
   }
 
-  /* 移动端：单列，每张卡占满 */
-  .works__grid :global(.work) { grid-column: 1 / -1; }
-
-  @media (min-width: 760px) {
-    /* 核心原则：同一行内卡片必须等宽 —— 等宽则等高，行内零空洞。
-       （试过 8+4 同行：4 列卡只有 8 列卡一半高，右下空 244px。
-         也试过 8 列跨两行 + 右侧竖排两张 4 列：右侧底 1769 反超卡 1 底 1635，
-         空洞只是从右下换到左下 134px。同行混宽度必然对不齐。）
-
-       行 1：#1 + #2 各 6 列      行 2：#3 #4 #5 各 4 列      行 3：#6 + #7 各 6 列
-       宽度只有 6 / 4 两档；左边界只落在第 1 / 5 / 7 三条列线上。
-       --summary-max：说明文字宽度按列跨度分档，跟画面走（WorkCard 读取）。 */
-    .works__grid :global(.work:nth-child(1)) { grid-column: 1 / 7;  grid-row: 1; --summary-max: min(56ch, 100%); }
-    .works__grid :global(.work:nth-child(2)) { grid-column: 7 / 13; grid-row: 1; --summary-max: min(56ch, 100%); }
-    .works__grid :global(.work:nth-child(3)) { grid-column: 1 / 5;  grid-row: 2; --summary-max: 100%; }
-    .works__grid :global(.work:nth-child(4)) { grid-column: 5 / 9;  grid-row: 2; --summary-max: 100%; }
-    .works__grid :global(.work:nth-child(5)) { grid-column: 9 / 13; grid-row: 2; --summary-max: 100%; }
-    .works__grid :global(.work:nth-child(6)) { grid-column: 1 / 7;  grid-row: 3; --summary-max: min(56ch, 100%); }
-    .works__grid :global(.work:nth-child(7)) { grid-column: 7 / 13; grid-row: 3; --summary-max: min(56ch, 100%); }
-  }
-
-  @media (max-width: 759px) {
+  @media (max-width: 760px) {
     .works__grid { grid-template-columns: 1fr; }
   }
 
