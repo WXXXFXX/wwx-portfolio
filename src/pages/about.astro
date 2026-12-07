@@ -17,17 +17,15 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
 
       <div class="about__body">
         <div class="about__col reveal">
-          <p class="about__p">
-            我是 WWX，一名剪辑师。从 2021 年开始剪片，到现在独立完成 7 部成片，
-            累计约 {totalMin} 分钟。
+                    <p class="about__p">
+            WWX，2027 届毕业生，剪辑 / 后期方向。
           </p>
           <p class="about__p">
-            主要做剧情短片、宣传片、广告和航拍片，也做 After Effects 动效包装。
-            常用 Premiere Pro 和 DaVinci Resolve 剪辑，Audition 做声音。
+            在校期间剪过 7 部片子，包括剧情短片、宣传片、广告和航拍。
+            工具主要是 Premiere Pro、DaVinci Resolve 和 After Effects。
           </p>
           <p class="about__p">
-            毕业设计是《曾侯乙编钟 · 不是吊在木头上的》，
-            一部 2 分钟的纪录片。
+            目前还在积累作品，也接一些小项目练手。
           </p>
 
           <div class="about__inline">
@@ -48,7 +46,6 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
               <li>Premiere Pro</li>
               <li>DaVinci Resolve</li>
               <li>After Effects</li>
-              <li>Audition</li>
             </ul>
           </div>
         </div>
@@ -75,43 +72,11 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
               <!-- 社交主页地址待补：原本是 href="#" 死链，点了只会跳回页面顶部。
                    改成不可点的占位，拿到真实地址后换回 <a href="..."> 即可。 -->
               <li><span class="about__contact-todo" aria-disabled="true">Bilibili</span></li>
-              <li><span class="about__contact-todo" aria-disabled="true">小红书</span></li>
+              <li><a href="https://www.xiaohongshu.com/user/profile/49262234968" target="_blank" rel="noopener">小红书 49262234968 ↗</a></li>
             </ul>
           </div>
         </aside>
       </div>
-
-      <section class="timeline" aria-label="时间线">
-        <h2 class="chapter__title">时间线</h2>
-
-        <ol class="timeline__list">
-          <li class="timeline__row reveal">
-            <span class="timeline__year mono">2025</span>
-            <span class="timeline__what">毕业设计《曾侯乙编钟 · 不是吊在木头上的》</span>
-            <span class="timeline__note">声音设计 / 剪辑 / 4K 后期</span>
-          </li>
-          <li class="timeline__row reveal">
-            <span class="timeline__year mono">2024</span>
-            <span class="timeline__what">《梦回临川 · 四百年的对望》</span>
-            <span class="timeline__note">实拍 + AI 素材整合</span>
-          </li>
-          <li class="timeline__row reveal">
-            <span class="timeline__year mono">2023</span>
-            <span class="timeline__what">《凤凰朝暮瞰古城》航拍城市片</span>
-            <span class="timeline__note">航拍 / 调色 / 剪辑</span>
-          </li>
-          <li class="timeline__row reveal">
-            <span class="timeline__year mono">2022</span>
-            <span class="timeline__what">《迷局之歧路亡羊》非线性剧情短片</span>
-            <span class="timeline__note">叙事结构 / 剪辑</span>
-          </li>
-          <li class="timeline__row reveal">
-            <span class="timeline__year mono">2021</span>
-            <span class="timeline__what">开始系统学习剪辑与后期</span>
-            <span class="timeline__note">Premiere / After Effects</span>
-          </li>
-        </ol>
-      </section>
     </div>
   </main>
 
@@ -265,48 +230,5 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
   .about__contact-todo {
     color: var(--faint);
     cursor: default;
-  }
-
-  /* 时间线 */
-  .timeline { margin-block-start: clamp(4rem, 9vh, 7rem); }
-
-  .timeline__list {
-    display: flex;
-    flex-direction: column;
-    border-block-start: 1px solid var(--line);
-  }
-
-  .timeline__row {
-    display: grid;
-    grid-template-columns: 5rem 1fr auto;
-    align-items: baseline;
-    gap: clamp(1rem, 3vw, 2.5rem);
-    padding-block: clamp(1rem, 2.2vh, 1.5rem);
-    border-block-end: 1px solid var(--line);
-    transition: background var(--dur-2) var(--ease-soft);
-  }
-
-  .timeline__row:hover { background: var(--blue-wash); }
-
-  .timeline__year {
-    font-size: var(--t-meta);
-    color: var(--blue);
-    letter-spacing: 0.08em;
-  }
-
-  .timeline__what {
-    font-size: clamp(0.9375rem, 1.1vw, 1.0625rem);
-    color: var(--ink);
-  }
-
-  .timeline__note {
-    font-size: var(--t-micro);
-    color: var(--muted);
-    text-align: end;
-  }
-
-  @media (max-width: 700px) {
-    .timeline__row { grid-template-columns: 4rem 1fr; row-gap: 0.4rem; }
-    .timeline__note { grid-column: 2; text-align: start; }
   }
 </style>
