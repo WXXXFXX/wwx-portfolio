@@ -212,8 +212,11 @@ const links = [
 
 <script>
   // 滚动后切换毛玻璃实底（Linear / Vercel 的 data-scrolled 模式）
-  const nav = document.querySelector('[data-nav]');
-  if (nav) {
+  const initNav = () => {
+    const nav = document.querySelector('[data-nav]');
+    if (!nav || (nav as any).__bound) return;
+    (nav as any).__bound = true;
+
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -222,6 +225,13 @@ const links = [
     window.addEventListener('scroll', () => {
       if (!raf) raf = requestAnimationFrame(update);
     }, { passive: true });
+
+    // ClientRouter 导航后可能已在页面中部，必须立即应用一次
     update();
-  }
+    // 锚点滚动是异步的，延迟再校准
+    requestAnimationFrame(() => requestAnimationFrame(update));
+  };
+
+  initNav();
+  document.addEventListener('astro:page-load', initNav);
 </script>

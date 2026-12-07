@@ -6,6 +6,7 @@ import '@fontsource/instrument-sans/600.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
 import BackToTop from '../components/BackToTop.astro';
 
 interface Props {
@@ -50,6 +51,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" as="font" type="font/woff2" href="/fonts/noto-serif-sc-subset.woff2" crossorigin />
+    <ClientRouter />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
     {preloadHeroPoster && (
