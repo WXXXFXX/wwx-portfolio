@@ -11,7 +11,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
       <p class="hero__sub">WWX · 剪辑 / 后期</p>
     </header>
 
-    <button class="hero__visual" type="button" data-screen-open aria-label="播放 showreel">
+    <a class="hero__visual" href="/showreel" aria-label="观看 showreel">
       <img
         class="hero__poster"
         src="/media/showreel-new-poster-800.webp"
@@ -32,7 +32,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
         </svg>
         <span class="hero__play-txt">播放 · 00:17</span>
       </span>
-    </button>
+    </a>
 
     <div class="hero__meta">
       <span class="mono">{works.length} 部作品</span>
@@ -79,6 +79,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     margin: 0;
     padding: 0;
     border: 0;
+    text-decoration: none;
     border-radius: var(--r-stage);
     overflow: hidden;
     background: var(--paper-3);
@@ -181,108 +182,5 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
   }
 </style>
 
-<script>
-  const btn = document.querySelector('[data-screen-open]') as HTMLButtonElement | null;
 
-  if (btn) {
-    btn.addEventListener('click', () => {
-      const overlay = document.createElement('div');
-      overlay.className = 'lightbox';
-      overlay.setAttribute('role', 'dialog');
-      overlay.setAttribute('aria-modal', 'true');
-      overlay.setAttribute('aria-label', 'Showreel');
 
-      const inner = document.createElement('div');
-      inner.className = 'lightbox__inner';
-
-      const v = document.createElement('video');
-      v.src = '/media/showreel-new-1080.mp4';
-      v.poster = '/media/showreel-new-poster.webp';
-      v.controls = true;
-      v.autoplay = true;
-      v.playsInline = true;
-      v.loop = true;
-      v.className = 'lightbox__video';
-
-      const close = document.createElement('button');
-      close.className = 'lightbox__close';
-      close.type = 'button';
-      close.setAttribute('aria-label', '关闭');
-      close.innerHTML = '<span></span><span></span>';
-
-      inner.append(v);
-      overlay.append(inner, close);
-      document.body.append(overlay);
-      document.body.style.overflow = 'hidden';
-      requestAnimationFrame(() => overlay.classList.add('is-open'));
-
-      const prevFocus = document.activeElement as HTMLElement | null;
-      close.focus();
-
-      const closeAll = () => {
-        overlay.classList.remove('is-open');
-        document.body.style.overflow = '';
-        v.pause();
-        setTimeout(() => overlay.remove(), 380);
-        document.removeEventListener('keydown', onKey);
-        prevFocus?.focus();
-      };
-
-      const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeAll(); };
-      close.addEventListener('click', closeAll);
-      overlay.addEventListener('click', (e) => { if (e.target === overlay) closeAll(); });
-      document.addEventListener('keydown', onKey);
-    });
-  }
-</script>
-
-<style is:global>
-  .lightbox {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    display: grid;
-    place-items: center;
-    padding: clamp(1rem, 4vw, 3.5rem);
-    background: rgba(13, 20, 36, 0);
-    transition: background 380ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .lightbox.is-open { background: rgba(13, 20, 36, 0.94); }
-  .lightbox__inner {
-    width: 100%;
-    max-width: 76rem;
-    opacity: 0;
-    transform: scale(0.97);
-    transition: opacity 400ms cubic-bezier(0.16, 1, 0.3, 1),
-                transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .lightbox.is-open .lightbox__inner { opacity: 1; transform: none; }
-  .lightbox__video {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: #000;
-    border-radius: var(--r-l);
-    display: block;
-  }
-  .lightbox__close {
-    position: fixed;
-    top: clamp(1rem, 3vh, 2rem);
-    right: clamp(1rem, 3vw, 2rem);
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
-    transition: background 200ms ease;
-  }
-  .lightbox__close:hover { background: rgba(255, 255, 255, 0.2); }
-  .lightbox__close span {
-    position: absolute;
-    width: 14px;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.9);
-  }
-  .lightbox__close span:first-child { transform: rotate(45deg); }
-  .lightbox__close span:last-child { transform: rotate(-45deg); }
-</style>

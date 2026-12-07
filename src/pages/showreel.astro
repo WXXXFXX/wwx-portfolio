@@ -1,0 +1,119 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { works } from '../data/works';
+---
+
+<BaseLayout title="Showreel · WWX" description="WWX —— 2026 showreel，17 秒混剪">
+  <Nav current="WORK" />
+
+  <main id="main" class="reel">
+    <div class="wrap">
+      <a class="back" href="/">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        返回首页
+      </a>
+
+      <header class="reel__head">
+        <h1 class="reel__title">Showreel</h1>
+        <p class="reel__meta">2026 · 00:17 · 7 部作品</p>
+      </header>
+
+      <figure class="reel__player">
+        <video
+          class="reel__video"
+          src="/media/showreel-new-1080.mp4"
+          poster="/media/showreel-new-poster.webp"
+          controls
+          autoplay
+          muted
+          playsinline
+          preload="metadata"
+          aria-label="WWX 2026 showreel"
+        ></video>
+      </figure>
+
+      <p class="reel__note">按播放开始。片子顺序：凤凰古城 · 赤尾 · 《咔》 · 梦回临川 · 山不在高 · 迷局 · 曾侯乙编钟</p>
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .reel {
+    padding-block: clamp(5rem, 9vh, 6.5rem) clamp(3rem, 6vh, 5rem);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem 0.5rem 0.8rem;
+    margin-block-end: clamp(2rem, 4vh, 3rem);
+    border-radius: var(--r-full);
+    font-size: 0.875rem;
+    color: var(--ink-2);
+    background: var(--pure);
+    box-shadow: var(--shadow-xs), var(--inset-hi);
+    transition: color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+  }
+
+  .back:hover {
+    color: var(--blue);
+    box-shadow: var(--shadow-s), var(--inset-hi);
+    transform: translateX(-2px);
+  }
+
+  .reel__head {
+    margin-block-end: clamp(1.5rem, 3vh, 2.5rem);
+  }
+
+  .reel__title {
+    font-family: var(--f-display);
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .reel__meta {
+    margin-block-start: 0.75rem;
+    font-family: var(--f-mono);
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+
+  .reel__player {
+    margin: 0;
+    border-radius: var(--r-stage);
+    overflow: hidden;
+    background: var(--paper-3);
+    /* 限制高度，保证播放器完整在视口内 */
+    max-height: min(68vh, 720px);
+    display: flex;
+    justify-content: center;
+  }
+
+  .reel__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: min(68vh, 720px);
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+    background: #000;
+  }
+
+  .reel__note {
+    margin-block-start: 1.25rem;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+</style>

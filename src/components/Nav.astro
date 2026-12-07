@@ -3,6 +3,7 @@ interface Props { current?: string; dark?: boolean }
 const { current = '', dark = false } = Astro.props;
 
 const links = [
+  { href: '/showreel', label: 'Showreel', en: 'REEL', key: 'REEL' },
   { href: '/#works', label: '作品', en: 'WORK', key: 'WORK' },
   { href: '/about', label: '关于', en: 'ABOUT', key: 'ABOUT' },
   { href: '/#contact', label: '联系', en: 'CONTACT', key: 'CONTACT' },
