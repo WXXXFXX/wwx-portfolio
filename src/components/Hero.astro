@@ -64,6 +64,12 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     </div>
   </div>
 
+  <!-- 移动端：底部补一个精选作品预告，填补空白 -->
+  <div class="hero__mobile-teaser" aria-hidden="true">
+    <span class="hero__teaser-line"></span>
+    <span class="hero__teaser-label mono">WORKS · 07</span>
+  </div>
+
   <div class="hero__scroll-row">
     <a class="hero__scroll mono" href="#works">向下 / SCROLL</a>
   </div>
@@ -235,6 +241,39 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
      实测 1408×21px —— 整行可点但只有 21px 高，视觉上却只是左下一行小字，
      手指点不准、鼠标也容易误触。
      外层行负责对齐，链接本身只有文字那么宽。 */
+  /* 移动端预告：只在窄屏显示 */
+  .hero__mobile-teaser {
+    display: none;
+  }
+
+  @media (max-width: 700px) {
+    .hero__mobile-teaser {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-block-start: auto;
+      padding-block: clamp(2rem, 5vh, 3rem) 0;
+      padding-inline-end: var(--gutter);
+      max-width: 100%;
+      overflow: hidden;
+      justify-content: flex-end;
+    }
+
+    .hero__teaser-line {
+      flex: 1;
+      min-width: 1rem;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--line));
+    }
+
+    .hero__teaser-label {
+      font-size: 0.6875rem;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+  }
+
   .hero__scroll-row {
     max-width: var(--container);
     margin-inline: auto;
@@ -256,24 +295,21 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
 
   @media (max-width: 700px) {
     .hero {
-      /* 移动端撑满一屏，避免底部大片空白 */
+      /* 移动端撑满一屏，内容用 auto margin 分布 */
       min-height: 100svh;
       height: auto;
-      padding-block: clamp(4.5rem, 9vh, 5.5rem) clamp(1.5rem, 3vh, 2rem);
-      display: flex;
-      flex-direction: column;
+      padding-block: clamp(4.5rem, 9vh, 5.5rem) clamp(2rem, 4vh, 3rem);
     }
     .hero__inner {
-      flex: 1;
+      min-height: calc(100svh - clamp(6.5rem, 13vh, 8.5rem));
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: clamp(1.5rem, 4vh, 2.5rem);
+      gap: clamp(1.25rem, 3vh, 2rem);
     }
-    /* 移动端主视觉铺满宽度，去掉两侧留白 */
+    /* 移动端主视觉：保持圆角卡片，不要出血（出血会露出右侧空白） */
     .hero__visual {
-      margin-inline: calc(var(--gutter) * -1);
-      border-radius: 0;
+      margin-inline: 0;
+      border-radius: var(--r-stage);
     }
     .hero__foot {
       margin-block-start: 0;

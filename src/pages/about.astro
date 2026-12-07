@@ -34,6 +34,28 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
             毕业设计是《曾侯乙编钟 · 不是吊在木头上的》，
             一部 2 分钟的纪录片。
           </p>
+
+          <div class="about__inline">
+            <p class="micro">方向</p>
+            <ul class="about__tags">
+              <li>剧情剪辑</li>
+              <li>宣传片</li>
+              <li>短视频</li>
+              <li>品牌广告</li>
+              <li>Motion Graphics</li>
+              <li>航拍</li>
+            </ul>
+          </div>
+
+          <div class="about__inline">
+            <p class="micro">工具</p>
+            <ul class="about__tools">
+              <li>Premiere Pro</li>
+              <li>DaVinci Resolve</li>
+              <li>After Effects</li>
+              <li>Audition</li>
+            </ul>
+          </div>
         </div>
 
         <aside class="about__side" style="--d:100ms">
@@ -49,28 +71,6 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
                 <dd class="about__stat-v mono">{totalMin}<span class="about__stat-u">min</span></dd>
               </div>
             </dl>
-          </div>
-
-          <div class="about__block">
-            <p class="micro">方向</p>
-            <ul class="about__tags">
-              <li>剧情剪辑</li>
-              <li>宣传片</li>
-              <li>短视频</li>
-              <li>品牌广告</li>
-              <li>Motion Graphics</li>
-              <li>航拍</li>
-            </ul>
-          </div>
-
-          <div class="about__block">
-            <p class="micro">工具</p>
-            <ul class="about__tools">
-              <li>Premiere Pro</li>
-              <li>DaVinci Resolve</li>
-              <li>After Effects</li>
-              <li>Audition</li>
-            </ul>
           </div>
 
           <div class="about__block">
@@ -158,12 +158,24 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
   }
 
   .about__p {
-    font-size: clamp(0.9375rem, 1.05vw, 1.0625rem);
-    line-height: 1.9;
+    font-size: clamp(1rem, 1.1vw, 1.125rem);
+    line-height: 1.85;
     color: var(--body);
     margin-block-end: 1.4em;
     max-width: 62ch;
     text-wrap: pretty;
+  }
+
+  /* 左栏内联块 */
+  .about__inline {
+    margin-block-start: clamp(2rem, 4vh, 3rem);
+    padding-block-start: clamp(1.25rem, 2.5vh, 1.75rem);
+    border-block-start: 1px solid var(--hair);
+  }
+
+  .about__inline .about__tags,
+  .about__inline .about__tools {
+    margin-block-start: 0.75rem;
   }
 
   /* 侧栏 */
@@ -180,7 +192,16 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     }
   }
 
-  .about__block { border-block-start: 1px solid var(--line); padding-block-start: 1.25rem; }
+  .about__block {
+    border-block-start: 1px solid var(--line);
+    padding-block-start: 1.25rem;
+  }
+
+  .about__block .micro {
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
 
   .about__stats {
     display: flex;
@@ -220,17 +241,33 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
   }
 
   .about__tags li {
-    font-size: 0.75rem;
-    padding: 0.3rem 0.65rem;
+    font-size: 0.875rem;
+    padding: 0.4rem 0.85rem;
     border: 1px solid var(--line);
     border-radius: var(--r-chip);
-    color: var(--body);
+    color: var(--ink-2);
+    transition: border-color var(--dur-2) var(--ease-soft),
+                color var(--dur-2) var(--ease-soft);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .about__tags li:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
   }
 
   .about__tools li, .about__contact li {
-    font-size: var(--t-meta);
-    color: var(--body);
+    font-size: 1rem;
+    color: var(--ink-2);
     width: 100%;
+    line-height: 1.9;
+  }
+
+  .about__inline .about__tools {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem 2rem;
   }
 
   .about__contact a {
