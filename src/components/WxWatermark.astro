@@ -49,7 +49,7 @@
 
     const resize = () => {
       // fixed 定位：画布尺寸跟视口走，不再跟父容器
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       W = window.innerWidth;
       H = window.innerHeight;
       if (W === 0 || H === 0) return;

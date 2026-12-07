@@ -23,20 +23,16 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
 
     <!-- 主视觉：圆角卡片，落在版心内 -->
     <figure class="hero__visual" data-scrub style="--scrub-range: -60px">
-      <video
-        class="hero__video"
-        data-src-hd="/media/showreel-new-1080.mp4?v=4"
-        data-src-sd="/media/showreel-new-720.mp4?v=4"
-        poster="/media/showreel-new-poster.webp?v=4"
-        muted
-        loop
-        playsinline
-        autoplay
-        preload="metadata"
+      <img
+        class="hero__poster"
+        src="/media/showreel-new-poster.webp?v=4"
+        alt=""
+        width="1920"
+        height="1080"
         fetchpriority="high"
+        decoding="async"
         aria-hidden="true"
-        tabindex="-1"
-      ></video>
+      />
 
       <button class="hero__play" type="button" data-screen-open aria-label="展开播放 showreel">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
@@ -152,7 +148,8 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     height: 100%;
     object-fit: cover;
     object-position: center 42%;
-    filter: saturate(0.96) contrast(1.02);
+    /* 移除 filter：视频上叠加 filter 会让 GPU 每帧重新光栅化 */
+
   }
 
   /* 播放按钮：贴右下，圆角胶囊。苹果式 hover：只变色 + 极轻位移，不弹跳 */
@@ -310,7 +307,6 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
 
 <script>
   const btn = document.querySelector('[data-screen-open]') as HTMLButtonElement | null;
-  const heroVideo = document.querySelector('.hero__video') as HTMLVideoElement | null;
 
   if (btn) {
     btn.addEventListener('click', () => {
@@ -325,7 +321,7 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
 
       const v = document.createElement('video');
       // 展开播放一律用 1080p：用户主动点开，值得给最好的
-      v.src = '/media/showreel-new-1080.mp4?v=4';
+      v.src = '/media/showreel-new-720.mp4?v=4';
       v.poster = '/media/showreel-new-poster.webp?v=4';
       v.controls = true;
       v.autoplay = true;

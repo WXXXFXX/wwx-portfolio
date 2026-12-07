@@ -181,14 +181,52 @@ hr, .rule {
    5. 背景与取景标记
    ============================================================ */
 /* 单层 canvas：网格 + 鼠标形变。GPU 合成，滚动时零重绘 */
-.bg-canvas {
+/* 边缘淡出：用渐变覆盖代替 mask-image（mask 会让 GPU 每帧重光栅化整屏） */
+.bg-fade {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  width: 100%;
-  height: 100%;
+  background:
+    linear-gradient(to bottom, var(--paper) 0%, transparent 18%, transparent 76%, var(--paper) 100%),
+    linear-gradient(to right, var(--paper) 0%, transparent 10%, transparent 90%, var(--paper) 100%);
 }
+
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* 纯 CSS 网格：GPU 合成，滚动零重绘 */
+  background-image:
+    linear-gradient(to right, rgba(57, 100, 254, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(57, 100, 254, 0.055) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* 光标高亮层：只是一个跟随指针的圆形渐变，transform 驱动，不重绘 */
+.bg-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(57, 100, 254, 0.10) 0%,
+    rgba(57, 100, 254, 0.04) 42%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 400ms ease;
+  will-change: transform;
+}
+
+.bg-cursor.is-live { opacity: 1; }
 
 /* 首屏四角的取景标记（极淡） */
 .frame-marks {
