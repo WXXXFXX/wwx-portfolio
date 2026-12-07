@@ -118,12 +118,11 @@
 </style>
 
 <script>
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const initToTop = () => {
     const btn = document.querySelector('[data-totop]') as HTMLButtonElement | null;
     if (!btn || btn.dataset.bound === '1') return;
     btn.dataset.bound = '1';
-
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
 
     const update = () => {
@@ -140,7 +139,7 @@
     window.addEventListener('resize', onScroll, { passive: true });
 
     btn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
       // 失焦后，下一次 Tab 从文档开头走起，而不是停在已隐藏的按钮上
       btn.blur();
     });

@@ -27,13 +27,13 @@
 </style>
 
 <script>
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canvas = document.querySelector('.wx-canvas') as HTMLCanvasElement | null;
 
   if (canvas && !(canvas as any).__bound) {
     (canvas as any).__bound = true;
 
     const ctx = canvas.getContext('2d');
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     // 与 BaseLayout 的网格同一套半径：两层在同一处响应，才是「一个取景器」而不是两套装饰
@@ -105,7 +105,7 @@
       raf = requestAnimationFrame(tick);
     };
 
-    if (canHover && !reduce) {
+    if (canHover && !prefersReduced) {
       window.addEventListener('pointermove', (e) => {
         const rect = canvas.getBoundingClientRect();
         tx = e.clientX - rect.left;
