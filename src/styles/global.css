@@ -868,26 +868,15 @@ body {
 .works__grid > .work:nth-child(6) { --d: 400ms; }
 .works__grid > .work:nth-child(7) { --d: 480ms; }
 
-/* --- 2. 图片入场：从轻微放大回落到原尺寸（只动 transform，不锁 opacity） --- */
-.work__poster {
-  animation: img-settle 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes img-settle {
-  from { transform: scale(1.04); }
-  to { transform: scale(1); }
-}
-
-/* --- 3. hover：图片推近 + 标题微移，两通道 --- */
+/* --- 2. hover：图片推近 + 标题微移（按抓取规范：媒体 600ms，位移 2px） --- */
 @media (hover: hover) and (pointer: fine) {
   .work__link:hover .work__poster {
-    transform: scale(1.03);
-    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform: scale(1.04);
   }
 
   .work__link:hover .work__title {
     color: var(--blue);
-    transform: translateX(3px);
+    transform: translateX(2px);
   }
 
   .work__title {

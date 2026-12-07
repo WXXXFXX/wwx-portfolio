@@ -75,14 +75,14 @@ const outTc = tc(work.duration);
     box-shadow:
       0 0 0 1px var(--ring-2),
       0 2px 8px -2px rgba(15, 20, 32, 0.08);
-    transition: box-shadow 400ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: box-shadow 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .work__link:hover .work__media {
       box-shadow:
         0 0 0 1px var(--ring-strong),
-        0 8px 24px -6px rgba(15, 20, 32, 0.14);
+        0 6px 20px -6px rgba(15, 20, 32, 0.12);
     }
   }
 
@@ -90,7 +90,7 @@ const outTc = tc(work.duration);
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform var(--dur-4) var(--ease-soft);
+    transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   @media (hover: hover) and (pointer: fine) {
