@@ -97,7 +97,8 @@ const outTc = tc(work.duration);
   }
 
   .work__media:hover .work__sprite.is-ready { opacity: 1; }
-  .work__media.is-previewing .work__poster { opacity: 0; }
+  /* 雪碧图就绪并 hover 时，海报必须完全隐藏，否则两层叠加 */
+  .work__media.is-previewing .work__poster { opacity: 0 !important; }
 
   .work__cue {
     position: absolute;

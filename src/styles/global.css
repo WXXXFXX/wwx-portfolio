@@ -256,8 +256,10 @@ hr, .rule {
 /* 唯一的一次编排入场：hero 标题逐行从遮罩后升起。
    其余内容不做滚动淡入 —— 滚动触发式淡入（triggered）与苹果的滚动驱动（scrubbed）
    是两种东西：前者滚过去播一次、滚回来不倒放，且让页面永远不安静。 */
+/* 首屏标题入场：纯 CSS 动画，不依赖 JS 添加 class */
 .hero__line {
   opacity: 0;
+  animation: hero-line-in 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   transform: translateY(0.6em);
   transition:
     opacity var(--dur-3) var(--ease-out-expo),
@@ -265,6 +267,10 @@ hr, .rule {
   transition-delay: var(--d, 0ms);
 }
 .hero__line.is-in { opacity: 1; transform: none; }
+
+@keyframes hero-line-in {
+  to { opacity: 1; transform: none; }
+}
 .hero__line--indent { transition-delay: 110ms; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -849,3 +855,106 @@ body {
    离屏渲染优化
    content-visibility: auto 让浏览器跳过视口外内容的布局与绘制
    ============================================================ */
+
+/* ============================================================
+   动效精修 v2
+   ============================================================ */
+
+/* --- 1. 作品卡入场：更细腻的错峰 --- */
+.works__grid > .work:nth-child(1) { --d: 0ms; }
+.works__grid > .work:nth-child(2) { --d: 80ms; }
+.works__grid > .work:nth-child(3) { --d: 160ms; }
+.works__grid > .work:nth-child(4) { --d: 240ms; }
+.works__grid > .work:nth-child(5) { --d: 320ms; }
+.works__grid > .work:nth-child(6) { --d: 400ms; }
+.works__grid > .work:nth-child(7) { --d: 480ms; }
+
+/* --- 2. 图片入场：从轻微放大回落到原尺寸（只动 transform，不锁 opacity） --- */
+.work__poster {
+  animation: img-settle 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes img-settle {
+  from { transform: scale(1.04); }
+  to { transform: scale(1); }
+}
+
+/* --- 3. hover：图片推近 + 标题微移，两通道 --- */
+@media (hover: hover) and (pointer: fine) {
+  .work__link:hover .work__poster {
+    transform: scale(1.03);
+    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .work__link:hover .work__title {
+    color: var(--blue);
+    transform: translateX(3px);
+  }
+
+  .work__title {
+    transition: color 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+                transform 400ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+}
+
+/* --- 4. 导航：当前项下划线滑入 --- */
+.nav__link::after {
+  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* --- 5. 章节编号：滚动进入时淡入 --- */
+.chapter__num {
+  animation: num-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes num-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* --- 6. 播放按钮：hover 时图标右移 + 光晕扩散 --- */
+.hero__play {
+  transition: transform 380ms cubic-bezier(0.22, 0.61, 0.36, 1),
+              box-shadow 380ms cubic-bezier(0.22, 0.61, 0.36, 1),
+              background 260ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero__play:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(57, 100, 254, 0.4),
+                0 16px 44px -12px rgba(57, 100, 254, 0.5);
+  }
+}
+
+/* --- 7. 回到顶部：hover 时上移 --- */
+@media (hover: hover) and (pointer: fine) {
+  .totop:hover {
+    transform: translateY(-3px);
+  }
+}
+
+/* --- 8. 页面切换：更柔和的过渡 --- */
+::view-transition-old(root) {
+  animation: vt-fade-out 280ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) {
+  animation: vt-fade-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes vt-fade-out {
+  to { opacity: 0; transform: scale(0.995); }
+}
+@keyframes vt-fade-in {
+  from { opacity: 0; transform: scale(1.005); }
+}
+
+/* --- 9. 降级 --- */
+@media (prefers-reduced-motion: reduce) {
+  .work__poster,
+  .chapter__num {
+    animation: none !important;
+  }
+  .work__link:hover .work__poster {
+    transform: none !important;
+  }
+}
