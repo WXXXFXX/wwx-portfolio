@@ -119,30 +119,47 @@
 
 <script>
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // P1-11 监听器泄漏：原来用 btn.dataset.bound 挡重入，但 ClientRouter 页内导航
+  // 会把 button 整个换掉 —— 新按钮没有 dataset 标记 → 再注册一次 window scroll/resize，
+  // 而旧监听器挂在 window 上跟着旧按钮一起泄漏（实测：初始 4 个 scroll 监听器，
+  // 两轮导航后 16 个）。改成模块级单例：window 监听器全页只注册一次，
+  // 回调里现查当前按钮再更新 —— 按钮可能是导航后新建的，不能闭包保存引用。
+  let bound = false;
+  let raf = 0;
+
+  const update = () => {
+    raf = 0;
+    const btn = document.querySelector('[data-totop]');
+    if (!btn) return;
+    // 滚过约一屏才出现：首屏上它没有意义，只会挡住 hero
+    btn.classList.toggle('is-on', window.scrollY > window.innerHeight * 0.8);
+  };
+
+  const onScroll = () => {
+    if (!raf) raf = requestAnimationFrame(update);
+  };
+
   const initToTop = () => {
     const btn = document.querySelector('[data-totop]') as HTMLButtonElement | null;
-    if (!btn || btn.dataset.bound === '1') return;
-    btn.dataset.bound = '1';
-    let raf = 0;
+    if (!btn) return;
 
-    const update = () => {
-      raf = 0;
-      // 滚过约一屏才出现：首屏上它没有意义，只会挡住 hero
-      btn.classList.toggle('is-on', window.scrollY > window.innerHeight * 0.8);
-    };
+    if (!bound) {
+      bound = true;
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+    }
 
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-
-    btn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
-      // 失焦后，下一次 Tab 从文档开头走起，而不是停在已隐藏的按钮上
-      btn.blur();
-    });
+    // click 挂在元素本身上是安全的：元素被替换后旧节点脱管，监听器随它一起被 GC，
+    // 不会像 window 监听器那样累积。这里仍用 dataset 标记防止同一元素重复绑定。
+    if (btn.dataset.bound !== '1') {
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+        // 失焦后，下一次 Tab 从文档开头走起，而不是停在已隐藏的按钮上
+        btn.blur();
+      });
+    }
 
     update();
   };

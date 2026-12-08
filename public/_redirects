@@ -1,0 +1,11 @@
+# Cloudflare Pages 重定向 / 路由配置
+# 文档：https://developers.cloudflare.com/pages/configuration/redirects/
+#
+# Astro 静态构建输出的是 /about/index.html 这种目录形式，
+# Cloudflare Pages 默认会自动把 /about 映射到 /about/index.html，
+# 所以这里不需要补「无斜杠 → 有斜杠」的规则（重复反而会造成一次多余跳转）。
+#
+# 目前站点没有需要迁移的旧 URL，所以这个文件只保留注释说明。
+# 将来如果改了某部作品的 slug，在这里加 301，别让外链失效：
+#
+#   /works/old-slug  /works/new-slug  301

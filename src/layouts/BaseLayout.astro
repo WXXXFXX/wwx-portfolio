@@ -1,10 +1,22 @@
 ---
 // 自托管字体（@fontsource），避免 Google Fonts 在中国大陆不可达
-import '@fontsource/instrument-sans/400.css';
-import '@fontsource/instrument-sans/500.css';
-import '@fontsource/instrument-sans/600.css';
-import '@fontsource/jetbrains-mono/400.css';
-import '@fontsource/jetbrains-mono/500.css';
+//
+// 只引入「实际被渲染到」的字重 —— 实测（遍历全部叶子节点的 computed style）：
+//   Instrument Sans: 只有 600 在用（logo、章节号）。400/500 一个元素都没有，
+//     原来却把两个文件都引入了，首屏白拉 ~50KB。
+//   JetBrains Mono: 400（21 处）+ 500（10 处）+ 600（1 处，导航当前项）。
+//     原来只引入 400/500，600 靠浏览器「合成伪粗体」——笔画是算法加粗的，
+//    在 Retina 上比真 600 明显糊。这里补上真 600。
+//
+// 还要限定语言子集：@fontsource 默认按 CSS 里的 unicode-range 引入
+// latin / latin-ext / cyrillic / greek / vietnamese 五套，每套又有 woff + woff2
+// 两份 —— 实测构建产物里有 31 个字体文件、332KB，其中 cyrillic/greek/vietnamese
+// 共 15 个对「中文 + 英文」站点完全无用。
+// 用 /latin-<weight>.css 只取拉丁子集（中文由 noto-serif-sc-subset 覆盖）。
+import '@fontsource/instrument-sans/latin-600.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/jetbrains-mono/latin-600.css';
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import BackToTop from '../components/BackToTop.astro';
@@ -24,7 +36,21 @@ const {
   preloadHeroPoster = false,
 } = Astro.props;
 
-const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio');
+// 站点根 URL 与 base 前缀。
+// canonical / og:url / og:image 必须是**绝对 URL**（社交平台和搜索引擎只认绝对路径）。
+//
+// GitHub Pages 项目站挂在 https://<用户>.github.io/<仓库>/ 下，所以：
+//   · SITE  —— 只到域名，不含子路径（Astro.site 就是 astro.config 的 site）
+//   · BASE  —— 子路径前缀，由 astro.config 的 base 决定
+// 拼 og:image 时两者都要带上，否则分享出去图片 404。
+//
+// 原来这里写的是 `Astro.site ?? 'https://wwx.studio'`：wwx.studio 是不存在的域名，
+// 且只有 canonical 有兜底、og:image 直接用了 Astro.site，两处口径不一致。
+const SITE = Astro.site ?? new URL('https://wxxxfxx.github.io');
+const BASE = import.meta.env.BASE_URL;          // 例如 '/wwx-portfolio'
+// Astro.url.pathname 已包含 base 前缀（构建时就是 /wwx-portfolio/works/ka/），
+// 所以这里直接拼在域名后即可，不要再手动加 BASE。
+const canonical = new URL(Astro.url.pathname, SITE);
 ---
 
 <!doctype html>
@@ -42,7 +68,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL(ogImage, Astro.site).href} />
+    <meta property="og:image" content={new URL(ogImage.startsWith('http') ? ogImage : BASE + ogImage, SITE).href} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:url" content={canonical.href} />
@@ -50,12 +76,17 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     <meta property="og:locale" content="zh_CN" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/noto-serif-sc-subset.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={`${BASE}/fonts/noto-serif-sc-subset.woff2`} crossorigin />
     <ClientRouter />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={`${BASE}/favicon.svg`} type="image/svg+xml" />
 
     {preloadHeroPoster && (
-      <link rel="preload" as="image" href="/media/showreel-new-poster.webp?v=4" fetchpriority="high" />
+      /* preload 的 URL 必须和 Hero.astro 里 <img srcset> 的 URL 完全一致，
+         否则浏览器会把它们当成两个资源各下载一次。
+         实测：preload 用 ?v=4、srcset 用裸路径 → showreel-new-poster.webp
+         被下载两遍，首屏白白多传 128KB。
+         现在两边都用裸路径（缓存失效交给部署层的文件指纹，不靠手写 query）。 */
+      <link rel="preload" as="image" href={`${BASE}/media/showreel-new-poster.webp`} fetchpriority="high" />
     )}
 
     <script is:inline>
@@ -164,175 +195,92 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
   };
 
   // ============================================================
-  //  背景 Canvas：取景器网格
-  //  纸面默认是干净的 —— 网格只在光标周围显形，边缘渐隐到 0。
-  //  全屏常显的坐标纸是工程仪表盘的语言，不是剪辑作品集的语言；
-  //  它和 WX 底纹叠在一起时视觉噪音相加，整页会读成方格纸。
-  //  现在两层在同一半径、同一位置响应，是「一个取景器」而不是两套装饰。
+  //  取景器网格：只在光标周围显形
+  //
+  //  纸面默认是干净的 —— 全屏常显的坐标纸是工程仪表盘的语言，不是剪辑
+  //  作品集的语言；它和 WX 底纹叠在一起时视觉噪音相加，整页会读成方格纸。
+  //
+  //  这里替换掉了旧的 initBgCanvas（全屏 canvas + 网格点形变）：那个 canvas
+  //  元素早已从 DOM 里删除（commit 4b1257e），函数查不到节点直接 return，
+  //  且从未被 initAll 调用 —— 是纯死代码。它的网格职责被 .bg-grid 接管。
+  //
+  //  实现刻意不用 canvas：这块网格是纯线性渐变，交给合成层比每帧重绘便宜。
+  //  跟随光标只改两个属性：
+  //    transform        —— 把 560px 的小方块整体挪到光标位置（走 GPU）
+  //    background-position —— 反向偏移，让格线钉在视口坐标上
+  //  后者是关键：只挪 transform 的话，网格会跟着光标整体滑动，读成「一块贴纸
+  //  在纸上滑」；反推 background-position 后，格子位置不动、只是可见范围在动，
+  //  才读成「纸上本来就有的格，被一束光打亮了」。
   // ============================================================
 
-  const initBgCanvas = () => {
-    const canvas = document.querySelector('.bg-canvas') as HTMLCanvasElement | null;
-    if (!canvas || (canvas as any).__bound) return;
-    (canvas as any).__bound = true;
+  const initGrid = () => {
+    const grid = document.querySelector('.bg-grid') as HTMLElement | null;
+    if (!grid) return;
+    // 触屏 / 降级：没有光标就没有取景器，整层保持不可见
+    if (!canHover || prefersReduced) return;
 
-    const ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) return;
-    // ---------- 配置 ----------
-    const CELL = 28;          // 网格间距
-    const INFLUENCE = 240;    // 光标影响半径 = 网格显形半径
-    const PUSH = 44;          // 最大位移
-    const R = INFLUENCE * 1.15;
+    // 模块级单例：ClientRouter 页内导航会替换 DOM，但 window 监听器不会自动消失。
+    // 用 window 上的标记（而不是元素上的）挡住重复注册，否则每页都加一组。
+    if ((window as any).__gridCtl) return;
+    (window as any).__gridCtl = true;
 
-    let W = 0, H = 0, dpr = 1;
-    let cols = 0, rows = 0;
-    let pts: { x: number; y: number; ox: number; oy: number }[] = [];
+    const CELL = 32;        // 与 .bg-grid 的 background-size 一致
+    const SIZE = 560;       // 与 .bg-grid 的宽高一致（半宽 280）
+    const HALF = SIZE / 2;
 
-    let mx = -9999, my = -9999;
-    let targetX = -9999, targetY = -9999;
     let raf = 0;
-    let running = false;
+    let tx = -9999, ty = -9999;
+    let cx = -9999, cy = -9999;
 
-    // ---------- 尺寸 ----------
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      canvas.width = Math.floor(W * dpr);
-      canvas.height = Math.floor(H * dpr);
-      canvas.style.width = W + 'px';
-      canvas.style.height = H + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // 网格点（多一圈，保证形变时不出边）
-      cols = Math.ceil(W / CELL) + 2;
-      rows = Math.ceil(H / CELL) + 2;
-      pts = [];
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const x = (c - 1) * CELL;
-          const y = (r - 1) * CELL;
-          pts.push({ x, y, ox: x, oy: y });
-        }
-      }
+    // 用 document 而不是 grid 做命中：grid 是 pointer-events:none
+    const onMove = (e: PointerEvent) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      if (cx < -9000) { cx = tx; cy = ty; }
+      if (!raf) raf = requestAnimationFrame(tick);
     };
 
-    // ---------- 绘制 ----------
-    const draw = () => {
-      ctx.clearRect(0, 0, W, H);
-
-      // 没有光标 → 纸面干净，什么都不画
-      if (mx < -9000) return;
-
-      // 1) 形变：光标附近的点被推开（三次方衰减，远处几乎不动）
-      const infl2 = INFLUENCE * INFLUENCE;
-      for (let i = 0; i < pts.length; i++) {
-        const p = pts[i];
-        const dx = p.ox - mx;
-        const dy = p.oy - my;
-        const d2 = dx * dx + dy * dy;
-
-        let tx = p.ox;
-        let ty = p.oy;
-
-        if (d2 < infl2 && d2 > 0.01) {
-          const d = Math.sqrt(d2);
-          const force = 1 - d / INFLUENCE;
-          const push = PUSH * force * force * force;
-          tx = p.ox + (dx / d) * push;
-          ty = p.oy + (dy / d) * push;
-        }
-
-        p.x += (tx - p.x) * 0.22;
-        p.y += (ty - p.y) * 0.22;
-      }
-
-      // 2) 网格线：只在这个圆里画，径向渐变从中心 0.20 衰减到边缘 0
-      const grad = ctx.createRadialGradient(mx, my, 0, mx, my, R);
-      grad.addColorStop(0, 'rgba(57, 100, 254, 0.20)');
-      grad.addColorStop(0.55, 'rgba(57, 100, 254, 0.07)');
-      grad.addColorStop(1, 'rgba(57, 100, 254, 0)');
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(mx, my, R, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = grad;
-
-      for (let r = 0; r < rows; r++) {
-        const base = r * cols;
-        ctx.beginPath();
-        for (let c = 0; c < cols; c++) {
-          const p = pts[base + c];
-          if (c === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
-        }
-        ctx.stroke();
-      }
-      for (let c = 0; c < cols; c++) {
-        ctx.beginPath();
-        for (let r = 0; r < rows; r++) {
-          const p = pts[r * cols + c];
-          if (r === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
+    const onLeave = () => {
+      tx = -9999;
+      ty = -9999;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
 
-    // ---------- 循环 ----------
     const tick = () => {
-      mx += (targetX - mx) * 0.26;
-      my += (targetY - my) * 0.26;
+      cx += (tx - cx) * 0.18;
+      cy += (ty - cy) * 0.18;
 
-      draw();
+      if (tx < -9000) {
+        // 光标离开：淡出，停帧
+        grid.classList.remove('is-live');
+        raf = 0;
+        return;
+      }
 
-      // 静止即停：光标不动、点都回到原位时不再占 rAF
-      const settled =
-        Math.abs(targetX - mx) < 0.4 &&
-        Math.abs(targetY - my) < 0.4 &&
-        !pts.some((p) => Math.abs(p.x - p.ox) > 0.3 || Math.abs(p.y - p.oy) > 0.3);
+      grid.classList.add('is-live');
 
-      if (settled) { running = false; raf = 0; }
-      else raf = requestAnimationFrame(tick);
+      // 元素左上角 = 光标 - 半径；元素内部第 0 个格子对齐到视口的整 32px 网格
+      const left = cx - HALF;
+      const top = cy - HALF;
+      grid.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+      grid.style.backgroundPosition = `${-(left % CELL)}px ${-(top % CELL)}px`;
+
+      // 静止即停：光标不动、插值收敛后不再占 rAF
+      if (Math.abs(tx - cx) > 0.4 || Math.abs(ty - cy) > 0.4) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = 0;
+      }
     };
 
-    const start = () => {
-      if (running) return;
-      running = true;
-      raf = requestAnimationFrame(tick);
-    };
-
-    // ---------- 事件 ----------
-    if (canHover && !prefersReduced) {
-      window.addEventListener('pointermove', (e) => {
-        targetX = e.clientX;
-        targetY = e.clientY;
-        if (mx < -9000) { mx = targetX; my = targetY; }
-        start();
-      }, { passive: true });
-
-      window.addEventListener('pointerleave', () => {
-        targetX = -9999;
-        targetY = -9999;
-        start();
-      }, { passive: true });
-    }
-
-    let rt = 0;
-    window.addEventListener('resize', () => {
-      clearTimeout(rt);
-      rt = window.setTimeout(() => {
-        resize();
-        draw();
-      }, 150);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerleave', onLeave, { passive: true });
+    // 页面滚出视口也要淡出，否则切标签页回来网格停在旧位置
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) onLeave();
     });
-
-    resize();
-    draw();
   };
+
 
 
   // ---------- 4. 触摸反馈（移动端"划过"与"点中"） ----------
@@ -379,48 +327,34 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     els.forEach((el) => io.observe(el));
   };
 
-  // ---------- 滚动 scrub：元素随滚动进度变换 ----------
-  const initScrub = () => {
-    const els = [...document.querySelectorAll('[data-scrub]')] as HTMLElement[];
-    if (!els.length) return;
-
-    let raf = 0;
-
-    const update = () => {
-      raf = 0;
-      const vh = window.innerHeight;
-      for (const el of els) {
-        const r = el.getBoundingClientRect();
-        // 元素从进入视口底部到离开视口顶部的进度
-        const total = r.height + vh;
-        const passed = vh - r.top;
-        const p = Math.min(1, Math.max(0, passed / total));
-        el.style.setProperty('--p', p.toFixed(4));
-      }
-    };
-
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    update();
-  };
+  // ---------- 滚动 scrub ----------
+  // 本轮删除 initScrub 整个函数：
+  //   1. 它是 initScrollController 里那段 scrub 逻辑的重复实现（同一件事两套代码）；
+  //   2. 它不防重入 —— 每次 astro:page-load 都往 window 上再加一组 scroll + resize
+  //      监听器，实测两轮导航后从 4 个涨到 16 个，持续累积；
+  //   3. 它查的 [data-scrub] 在源码里 0 处使用，本来就没有元素可驱动。
+  // 真正在用的 --p 由 initScrollController 统一写入（单一监听器 + 缓存布局）。
 
 
   // ---------- 光标跟随：只用 transform，不触发重绘 ----------
+  // 与 initGrid 同一套单例思路：ClientRouter 换 DOM 后元素上的 __bound 标记
+  // 随旧元素一起消失，若只在元素上打标记，导航一次后光晕就永久不动了
+  // （实测导航后 .bg-cursor 的 is-live 变 false、transform 变 none）。
+  // 改成 window 级标记 + 每次现查元素，跨页面存活。
   const initCursorFollow = () => {
-    const el = document.querySelector('.bg-cursor') as HTMLElement | null;
-    if (!el || !canHover || prefersReduced) return;
-    if ((el as any).__bound) return;
-    (el as any).__bound = true;
+    if (!canHover || prefersReduced) return;
+    if ((window as any).__cursorCtl) return;
+    (window as any).__cursorCtl = true;
 
     let raf = 0;
     let tx = -9999, ty = -9999;
     let cx = -9999, cy = -9999;
 
     const tick = () => {
+      // 每次现查：导航后这个节点会被换成新的
+      const el = document.querySelector('.bg-cursor') as HTMLElement | null;
+      if (!el) { raf = 0; return; }
+
       cx += (tx - cx) * 0.14;
       cy += (ty - cy) * 0.14;
       el.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
@@ -435,7 +369,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     window.addEventListener('pointermove', (e) => {
       tx = e.clientX;
       ty = e.clientY;
+      const el = document.querySelector('.bg-cursor') as HTMLElement | null;
+      if (!el) return;
       if (cx < -9000) { cx = tx; cy = ty; el.classList.add('is-live'); }
+      // 导航后新节点默认 opacity:0，这里补上 is-live，否则要等用户再动一次才亮
+      else el.classList.add('is-live');
       if (!raf) raf = requestAnimationFrame(tick);
     }, { passive: true });
   };
@@ -445,15 +383,29 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     if ((window as any).__anchorBound) return;
     (window as any).__anchorBound = true;
 
+    // GitHub Pages 项目站的首页路径是 '/wwx-portfolio/'（带 base），
+    // 不再是 '/'。判断「是否已经在首页」时必须用 base 拼出来，
+    // 否则点导航「作品」会走整页跳转，丢掉平滑滚动。
+    const homePath = (import.meta.env.BASE_URL || '/').replace(/\/$/, '') || '/';
+    const isHome = () =>
+      window.location.pathname === homePath ||
+      window.location.pathname === homePath + '/' ||
+      window.location.pathname === homePath + '/index.html';
+
     document.addEventListener('click', (e) => {
-      const a = (e.target as HTMLElement)?.closest('a[href^="#"], a[href^="/#"]') as HTMLAnchorElement | null;
+      // 链接现在形如 '/wwx-portfolio/#works'，所以选择器要同时匹配
+      // 纯 hash（'#x'）和「base + hash」（'/wwx-portfolio/#x'）。
+      const a = (e.target as HTMLElement)?.closest('a[href^="#"], a[href*="/#"]') as HTMLAnchorElement | null;
       if (!a) return;
       const href = a.getAttribute('href') || '';
-      const id = href.replace(/^\//, '').replace(/^#/, '');
+      // 从 '/wwx-portfolio/#works' 或 '/#works' 或 '#works' 里取出 'works'
+      const hashIdx = href.indexOf('#');
+      if (hashIdx < 0) return;
+      const id = href.slice(hashIdx + 1);
       if (!id) return;
 
       // 已经在首页：直接平滑滚动，不重载
-      if (window.location.pathname === '/' || window.location.pathname === '/index.html') {
+      if (isHome()) {
         const target = document.getElementById(id);
         if (!target) return;
         e.preventDefault();
@@ -463,19 +415,45 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wwx.studio'
     });
   };
 
+  // 带 hash 落地时滚到对应锚点。
+  // 为什么需要手动做：ClientRouter 是页内导航，浏览器不会替新页面执行
+  // 「跳转到 #hash」这一步（它以为是同页 hash 变化）。详情页的「返回」
+  // 现在指向 /#work-<slug>，不补这段就会停在页面顶部。
+  const scrollToHash = () => {
+    const id = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (!target) return;
+
+    // 等两帧：第一帧让 ClientRouter 完成 DOM 替换，第二帧让图片撑开布局。
+    // 图片未撑开时卡片位置会偏上几百 px，这时算出的落点是错的。
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        // 用 scrollIntoView 而不是手算 scrollTo：目标卡的绝对位置依赖
+        // 图片是否已撑开，交给浏览器算不会差。
+        target.scrollIntoView({ behavior: 'auto', block: 'start' });
+      });
+    });
+  };
+
   const initAll = () => {
     initSmoothAnchors();
+    initGrid();
     initCursorFollow();
     initScrollController();
     initReveal();
-    initScrub();
     initTouch();
+    scrollToHash();
   };
 
   initAll();
+  // ClientRouter 页内导航只换 DOM、不重跑模块脚本，所以每个需要在「新页面」上
+  // 生效的初始化都必须在这里再挂一次。注意每个 init 自身都得是幂等的 ——
+  // 有 window 级单例标记的会立刻 return，只做「现查元素并重新绑定」的那部分。
   document.addEventListener('astro:page-load', () => {
     initReveal();
-    initScrub();
+    initTouch();
+    scrollToHash();
   });
 
     </script>

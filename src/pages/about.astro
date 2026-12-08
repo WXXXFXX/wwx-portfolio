@@ -20,14 +20,22 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
                     <p class="about__p">
             WWX，2027 届毕业生，剪辑 / 后期方向。
           </p>
+          <!-- 措辞说明：原文「在校期间剪过 7 部片子，包括…航拍」有两处问题。
+               ① 航拍是拍摄手法，不是片种，和剧情/宣传片/广告并列属范畴错误；
+               ② 「剪过 7 部」会被读成「只剪过 7 部」—— 把总量写进正文等于自己
+                  给能力设上限。改成「作品集收录」，把 7 部定位成精选而非全部产出
+                  （数量在首屏与页脚已有，正文不需要再当上限讲）。
+               毕设那部是唯一的 AI 代码生成作品，是 2027 届最该被看见的一部，补上。 -->
           <p class="about__p">
-            在校期间剪过 7 部片子，包括剧情短片、宣传片、广告和航拍。
-            工具主要是 Premiere Pro、DaVinci Resolve 和 After Effects。
-          </p>
-          <p class="about__p">
-            目前还在积累作品，也接一些小项目练手。
+            作品集收录 7 部成片，题材覆盖剧情短片、宣传片、品牌广告，
+            也有航拍和一镜到底的实践。
+            毕业设计《曾侯乙编钟》用代码驱动 AI 生成画面，再剪辑成片。
           </p>
 
+          <!-- 方向标签同样要按「同一范畴」排列。
+               原先末尾的「航拍」与剧情剪辑/宣传片/品牌广告并列，属范畴错误
+               （前者是拍摄手法，后三者是片种/工作类型）。
+               这里统一成「工作类型」，航拍归到上面的正文里以技法形式出现。 -->
           <div class="about__inline">
             <p class="micro">方向</p>
             <ul class="about__tags">
@@ -36,21 +44,31 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
               <li>短视频</li>
               <li>品牌广告</li>
               <li>Motion Graphics</li>
-              <li>航拍</li>
+              <li>航拍剪辑</li>
             </ul>
           </div>
 
+          <!-- 工具口径与首页「工具」区保持一致（首页四个栏目里列出的软件）。
+               原先此处只写 3 个、首页列 7 个，两页对不上，访客会察觉。
+               这里只收「软件」—— 首页的「声音设计 / 混音」「多机位现场」「灯光基础」
+               是能力不是工具，不放进这个列表。
+               Audition 已按 commit 3da4310 的既定意图移除（该提交当时只删了本页，
+               首页漏删，本轮补齐）。 -->
           <div class="about__inline">
             <p class="micro">工具</p>
             <ul class="about__tools">
               <li>Premiere Pro</li>
               <li>DaVinci Resolve</li>
+              <li>Final Cut Pro</li>
               <li>After Effects</li>
+              <li>Photoshop / Illustrator</li>
             </ul>
           </div>
         </div>
 
-        <aside class="about__side" style="--d:100ms">
+        <!-- 侧栏原本只写了 --d:100ms 却没有 reveal：没有 .reveal 就没有过渡，
+             --d 是死值，侧栏永远不参与入场。补上 reveal 后它才真正比左栏晚 100ms 入场。 -->
+        <aside class="about__side reveal" style="--d:100ms">
           <div class="about__block">
             <p class="micro">数据</p>
             <dl class="about__stats">
@@ -212,10 +230,21 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
     line-height: 1.9;
   }
 
+  /* 工具清单：3 列。
+     原来 2 列 —— 5 个软件排成 3 行，末行只剩 1 个（Photoshop / Illustrator），
+     右侧空出半屏，读起来像「漏了一个」。
+     3 列排成 3 + 2，两行收住，比 2 列更紧凑也更有清单感。
+     只在左栏够宽时生效；窄屏退回 2 列（下面 media query 处理）。 */
   .about__inline .about__tools {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.5rem 2rem;
+  }
+
+  @media (max-width: 1100px) {
+    .about__inline .about__tools {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .about__contact a {

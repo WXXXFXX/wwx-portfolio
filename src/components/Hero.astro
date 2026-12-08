@@ -1,4 +1,6 @@
 ---
+// GitHub Pages 项目站部署在 /<repo>/ 子路径下，站内绝对路径必须带 base 前缀。
+const BASE = import.meta.env.BASE_URL;
 import { works } from '../data/works';
 
 const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
@@ -11,11 +13,11 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
       <p class="hero__sub">WWX · 剪辑 / 后期</p>
     </header>
 
-    <a class="hero__visual" href="/showreel" aria-label="观看 showreel">
+    <a class="hero__visual" href={`${BASE}/showreel`} aria-label="观看 showreel">
       <img
         class="hero__poster"
-        src="/media/showreel-new-poster-800.webp"
-        srcset="/media/showreel-new-poster-800.webp 800w, /media/showreel-new-poster.webp 1920w"
+        src={`${BASE}/media/showreel-new-poster-800.webp`}
+        srcset={`${BASE}/media/showreel-new-poster-800.webp 800w, ${BASE}/media/showreel-new-poster.webp 1920w`}
         sizes="(max-width: 900px) 100vw, 1200px"
         alt=""
         width="1920"
@@ -44,7 +46,15 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
 
 <style>
   .hero {
-    padding-block: clamp(6rem, 12vh, 9rem) clamp(3rem, 6vh, 5rem);
+    /* 首屏要尽量容下完整 16:9 主视觉：纵向内边距从 12vh/9rem 收到 10vh/7.5rem。
+       原来靠 62vh 的 max-height 把主视觉「压」进首屏，代价是画幅被裁 ——
+       现在只收紧留白，绝不裁切。
+       按 CSS 数值推算（border-box；container 88rem、gutter 上限 5rem、72px 固定导航
+       不占流、meta 行沿用 body 的 1.75 行高），从视口顶量到 meta 底边：
+       1920×1080：主视觉 1248×702，合计约 1008 —— 首屏内还余约 72px；
+       1440×900 ：主视觉 1264×711，合计约 992 —— 溢出约 92px。
+       溢出是有意的取舍：用户要求「完整 16:9 不许裁切」，首屏容不下就让它自然往下走。 */
+    padding-block: clamp(5.5rem, 10vh, 7.5rem) clamp(3rem, 6vh, 5rem);
   }
 
   .hero__wrap {
@@ -76,16 +86,25 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
   .hero__visual {
     position: relative;
     display: block;
-    width: 100%;
-    margin: 0;
+    /* 宽度不再死撑 100%：完整 16:9 与「首屏放得下」可以同时满足 ——
+       关键是限制的是「宽高一起缩」而不是「只压高度」。
+       旧写法 max-height 单独压高度，配 object-fit:cover 就变成上下裁切
+       （1440×900 下 1264×558 = 2.265:1，海报被裁掉一条）。
+       现在用 max-height + width:auto + aspect-ratio：高度受限时宽度同比收窄，
+       画面始终是完整的 16:9，只是整体变小、居中。
+       可用高度 = 视口 - 导航 - 标题区 - meta 行 - 上下留白，实测 1440×900
+       下约 660px，对应宽度约 1173px（仍比版心 1264 窄一点，视觉上几乎无感）。 */
+    width: auto;
+    max-width: 100%;
+    max-height: calc(100svh - 20rem);
+    aspect-ratio: 16 / 9;
+    margin: 0 auto;
     padding: 0;
     border: 0;
     text-decoration: none;
     border-radius: var(--r-stage);
     overflow: hidden;
     background: var(--paper-3);
-    aspect-ratio: 16 / 9;
-    max-height: min(62vh, 620px);
     cursor: pointer;
     text-align: left;
     transition: box-shadow 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -178,7 +197,9 @@ const totalMin = Math.round(works.reduce((a, w) => a + w.duration, 0) / 60);
       padding-block: clamp(5rem, 10vh, 6.5rem) clamp(2rem, 4vh, 3rem);
     }
     .hero__title { font-size: clamp(2rem, 9vw, 2.75rem); }
-    .hero__visual { aspect-ratio: 4 / 3; }
+    /* P1-5：移动端原来单独改成 4/3，会把 16:9 海报左右裁掉两块。
+       统一回 16:9 —— 比例全站一致，且任何宽度下都不裁切。 */
+    .hero__visual { aspect-ratio: 16 / 9; }
     .hero__meta { gap: 1.25rem; font-size: 0.8125rem; }
   }
 </style>

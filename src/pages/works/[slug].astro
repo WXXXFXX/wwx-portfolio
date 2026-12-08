@@ -1,4 +1,6 @@
 ---
+// GitHub Pages 项目站部署在 /<repo>/ 子路径下，站内绝对路径必须带 base 前缀。
+const BASE = import.meta.env.BASE_URL;
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
@@ -14,7 +16,13 @@ export function getStaticPaths() {
 const { work, index } = Astro.props;
 const prev = works[index - 1] ?? null;
 const next = works[index + 1] ?? null;
-const outTc = tc(work.duration);
+const outTc = tc(work.duration, work.fps);
+// 时间码必须标注帧率：59.94fps 与 30fps 下同一个「7 分 24 秒」的帧位完全不同，
+// 不标帧率的时间码在专业语境里是无意义的（面试官会直接问「什么帧率」）。
+const fpsLabel = Number.isInteger(work.fps) ? String(work.fps) : work.fps.toFixed(2);
+// 中英简介并排：英文栏是否出现必须由服务端决定，
+// 否则单栏作品会在右侧留一条 44ch 的死白（实测 412.8px）。
+const hasSummaryEn = Boolean(work.summary.en);
 
 // 播放策略：先用 720p 起播（体积小、出画面快），网络良好时无缝升到 1080p。
 // 所以 hd 永远是 1080p，sd 永远是 720p；标签显示的是"当前实际播放"的清晰度。
@@ -25,14 +33,18 @@ const mediaLabel = 'MASTER · 720p · H.264';
 <BaseLayout
   title={`${work.title} · WWX`}
   description={work.summary.zh}
-  ogImage={`/media/${work.media}-poster.webp`}
+  ogImage={`${BASE}/media/${work.media}-poster.webp`}
 >  <Nav current="WORK" />
 
   <main id="main" class="detail">
     <div class="wrap">
       <!-- 返回 + 序号 -->
+      <!-- 返回落点精确到「刚才那一部」。
+           原先写死 /#works —— 那是作品区标题，从第 N 部进去返回后永远落在
+           列表最顶上（实测从第 5 部返回时 scrollY=862，视口里是第 1、2 部），
+           用户会以为自己点错了。现在锚到该卡自己的 id。 -->
       <div class="navrow">
-        <a href="/#works" class="back" aria-label="返回作品列表">
+        <a href={`${BASE}/#work-${work.slug}`} class="back" aria-label={`返回作品列表，定位到${work.title}`}>
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none"
                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"/>
@@ -47,8 +59,9 @@ const mediaLabel = 'MASTER · 720p · H.264';
       <header class="head">
         <h1 class="head__title cjk-display">{work.title}</h1>
 
-        <div class="head__summaries">
+        <div class={`head__summaries${hasSummaryEn ? ' head__summaries--dual' : ''}`}>
           <p class="head__summary">{work.summary.zh}</p>
+          {hasSummaryEn && <p class="head__summary-en" lang="en">{work.summary.en}</p>}
         </div>
       </header>
 
@@ -57,9 +70,9 @@ const mediaLabel = 'MASTER · 720p · H.264';
         <div class="player__frame" data-state="idle">
           <video
             class="player__video"
-            poster={`/media/${work.media}-poster.webp`}
-            data-src={`/media/${mediaFile}?v=2`}
-            data-src-sd={`/media/${work.media}-720.mp4?v=2`}
+            poster={`${BASE}/media/${work.media}-poster.webp`}
+            data-src={`${BASE}/media/${mediaFile}?v=2`}
+            data-src-sd={`${BASE}/media/${work.media}-720.mp4?v=2`}
             playsinline
             preload="none"
             aria-label={`${work.title} 成片`}
@@ -103,11 +116,11 @@ const mediaLabel = 'MASTER · 720p · H.264';
         </div>
         <div class="meta-table__row">
           <span class="meta-table__k micro">时间码</span>
-          <span class="meta-table__v mono">IN {work.inPoint} · OUT {outTc}</span>
+          <span class="meta-table__v mono">IN {work.inPoint} · OUT {outTc} · {fpsLabel}fps</span>
         </div>
         <div class="meta-table__row">
           <span class="meta-table__k micro">画幅</span>
-          <span class="meta-table__v mono">16:9 · 1920×1080</span>
+          <span class="meta-table__v mono">{work.resolution}</span>
         </div>
         <div class="meta-table__row">
           <span class="meta-table__k micro">编码</span>
@@ -141,18 +154,18 @@ const mediaLabel = 'MASTER · 720p · H.264';
       <nav class="pager" aria-label="作品导航">
         <div class="pager__side">
           {prev && (
-            <a class="pager__item" href={`/works/${prev.slug}`}>
+            <a class="pager__item" href={`${BASE}/works/${prev.slug}`}>
               <span class="pager__dir mono">← 上一个</span>
               <span class="pager__title">{prev.title}</span>
             </a>
           )}
         </div>
 
-        <a class="pager__index mono" href="/#works">全部作品</a>
+        <a class="pager__index mono" href={`${BASE}/#works`}>全部作品</a>
 
         <div class="pager__side pager__side--end">
           {next && (
-            <a class="pager__item pager__item--next" href={`/works/${next.slug}`}>
+            <a class="pager__item pager__item--next" href={`${BASE}/works/${next.slug}`}>
               <span class="pager__dir mono">下一个 →</span>
               <span class="pager__title">{next.title}</span>
             </a>
@@ -218,16 +231,6 @@ const mediaLabel = 'MASTER · 720p · H.264';
     letter-spacing: 0.08em;
   }
 
-  /* 英文名当副标题标签，不当第二个标题：
-     原先 24–36px 的浅灰大字紧贴中文标题，读起来像没加载完的占位符。 */
-  .head__en {
-    font-size: clamp(0.9375rem, 1.2vw, 1.125rem);
-    color: var(--muted);
-    letter-spacing: 0.14em;
-    margin-block-start: 0.75rem;
-    font-weight: 400;
-  }
-
   /* 中英简介并排在标题下：两栏等宽，中间一条细线 */
   .head__summaries {
     display: grid;
@@ -236,8 +239,10 @@ const mediaLabel = 'MASTER · 720p · H.264';
     margin-block-start: clamp(1.5rem, 3vh, 2.25rem);
   }
 
+  /* 两栏只在英文栏真的存在时启用：
+     用类而不是 :has()，布局由服务端渲染结果决定，不依赖浏览器选择器支持。 */
   @media (min-width: 900px) {
-    .head__summaries {
+    .head__summaries--dual {
       grid-template-columns: minmax(0, 44ch) minmax(0, 44ch);
       gap: clamp(2rem, 4vw, 3.5rem);
     }
@@ -264,7 +269,8 @@ const mediaLabel = 'MASTER · 720p · H.264';
     aspect-ratio: 16 / 9;
     overflow: hidden;
     background: var(--paper-3);
-    border-radius: var(--r-l);
+    /* 大面板档圆角，与 hero / lightbox 同档；旧的 --r-l 已从 tokens 删除，取值会是 0 */
+    border-radius: var(--r-stage);
   }
 
   /* 标题区的 padding 与字号随视口高增长，高视口要留更多 */
@@ -574,141 +580,203 @@ const mediaLabel = 'MASTER · 720p · H.264';
   <script>
   // 播放器状态机：idle → loading → playing ⇄ buffering → (error)
   // 720p 起播，网络良好时无缝切 1080p（保留播放位置与播放状态）
-  document.querySelectorAll('[data-player]').forEach((fig) => {
-    const frame = fig.querySelector('.player__frame') as HTMLElement;
-    const video = fig.querySelector('.player__video') as HTMLVideoElement;
-    const btn = fig.querySelector('[data-player-play]') as HTMLButtonElement;
-    const retry = fig.querySelector('[data-player-retry]') as HTMLButtonElement | null;
-    const label = fig.querySelector('[data-player-quality]') as HTMLElement | null;
-    if (!frame || !video || !btn) return;
+  //
+  // 为什么包成函数 + 监听 astro:page-load：
+  // ClientRouter 页内导航不重载页面，这个模块脚本只执行一次（之后走缓存），
+  // 新换进来的 DOM 没有任何人绑定 → 播放器彻底失效。
+  // 实测：首页→作品卡→详情页点播放 ✅；详情页→「下一个」→下一条点播放 ❌
+  // 永远 idle、videoSrc=null；刷新后才好。
+  // data-bound 标记防重复绑定：首次加载时 initPlayer() 与 astro:page-load 都会触发，
+  // 没有标记就会给同一个播放按钮挂两次 click。
+  const initPlayer = () => {
+    document.querySelectorAll('[data-player]').forEach((fig) => {
+      const el = fig as HTMLElement;
+      if (el.dataset.bound === '1') return;
 
-    const hd = video.dataset.src || '';
-    const sd = video.dataset.srcSd || hd;
-    const hasHd = Boolean(hd) && hd !== sd;
+      const frame = el.querySelector('.player__frame') as HTMLElement;
+      const video = el.querySelector('.player__video') as HTMLVideoElement;
+      const btn = el.querySelector('[data-player-play]') as HTMLButtonElement;
+      const retry = el.querySelector('[data-player-retry]') as HTMLButtonElement | null;
+      const label = el.querySelector('[data-player-quality]') as HTMLElement | null;
+      if (!frame || !video || !btn) return;
+      el.dataset.bound = '1';
 
-    let started = false;
-    let upgraded = false;
-    let upgradeTimer = 0;
-    let spinnerTimer = 0;   // 转圈防抖：短于 200ms 的等待不显示
-    let hdBlob = '';        // 预取完成的 1080p blob URL
-    let hdFetching = false;
+      const hd = video.dataset.src || '';
+      const sd = video.dataset.srcSd || hd;
+      const hasHd = Boolean(hd) && hd !== sd;
 
-    const setState = (s: string) => { frame.dataset.state = s; };
+      let started = false;
+      let upgraded = false;
+      let upgradeTimer = 0;
+      let spinnerTimer = 0;   // 转圈防抖：短于 200ms 的等待不显示
+      let hdBlob = '';        // 预取完成的 1080p blob URL
+      let hdFetching = false;
+      let failCount = 0;      // 换源失败次数：一次升 HD、一次回退 SD，到上限就认输
+      let failed = false;     // 已进入 error 态：迟到的 error 事件一律忽略
 
-    const setLabel = (text: string) => { if (label) label.textContent = text; };
+      const MAX_FAILS = 2;
 
-    // 换源但不断流：记住当前位置与播放状态
-    const swapTo = (src: string) => {
-      const at = video.currentTime;
-      const wasPlaying = !video.paused;
-      // 换源不立刻转圈：blob 在内存里，实测切换只需 ~60ms，
-      // 立刻显示会让转圈闪一下。超过 200ms 还没播起来才算真的在等。
-      window.clearTimeout(spinnerTimer);
-      spinnerTimer = window.setTimeout(() => setState('loading'), 200);
+      const setState = (s: string) => { frame.dataset.state = s; };
 
-      const onMeta = () => {
-        if (at > 0) video.currentTime = at;
-        if (wasPlaying) video.play().catch(() => {});
+      const setLabel = (text: string) => { if (label) label.textContent = text; };
+
+      // 切源前统一停表：旧源留下的 spinner 防抖与 2.5s 预取定时器
+      // 会在新源上继续改状态，把已经进 error 的画面重新点回 loading。
+      const stopTimers = () => {
+        window.clearTimeout(upgradeTimer);
+        window.clearTimeout(spinnerTimer);
       };
-      video.addEventListener('loadedmetadata', onMeta, { once: true });
 
-      video.src = src;
-      video.load();
-    };
+      // 换源但不断流：记住当前位置与播放状态
+      const swapTo = (src: string) => {
+        const at = video.currentTime;
+        const wasPlaying = !video.paused;
+        // 换源前把所有定时器清干净：否则上一个源排着的 2.5s 预取会在新源上
+        // 再跑一遍，多打一次 1080p 请求；spinner 防抖也会在新源上误亮。
+        stopTimers();
+        // 换源不立刻转圈：blob 在内存里，实测切换只需 ~60ms，
+        // 立刻显示会让转圈闪一下。超过 200ms 还没播起来才算真的在等。
+        spinnerTimer = window.setTimeout(() => setState('loading'), 200);
 
-    // 省流模式或弱网不升级
-    const canUpgrade = () => {
-      const conn = (navigator as any).connection;
-      if (!conn) return true;
-      if (conn.saveData) return false;
-      if (conn.effectiveType && /^(slow-2g|2g|3g)$/.test(conn.effectiveType)) return false;
-      return true;
-    };
+        const onMeta = () => {
+          if (at > 0) video.currentTime = at;
+          if (wasPlaying) video.play().catch(() => {});
+        };
+        video.addEventListener('loadedmetadata', onMeta, { once: true });
 
-    const tryUpgrade = () => {
-      if (upgraded || !hasHd || !hdBlob) return;
-      upgraded = true;
-      swapTo(hdBlob);
-      setLabel('MASTER · 1080p · H.264');
-    };
+        video.src = src;
+        video.load();
+      };
 
-    // 1080p 先整段预取成 blob，再切源。
-    // 直接换 src 会触发 waiting 事件 → 画面卡住转圈（实测点击后 2.5s 正卡在这里）。
-    // blob 在内存里，换源时不需要等网络，切换几乎无感。
-    const prefetchHd = () => {
-      if (hdBlob || hdFetching || !hasHd || !canUpgrade()) return;
-      hdFetching = true;
-      fetch(hd)
-        .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
-        .then((b) => { hdBlob = URL.createObjectURL(b); tryUpgrade(); })
-        .catch(() => { /* 预取失败就停在 720p，标签保持诚实 */ });
-    };
+      // 省流模式或弱网不升级
+      const canUpgrade = () => {
+        const conn = (navigator as any).connection;
+        if (!conn) return true;
+        if (conn.saveData) return false;
+        if (conn.effectiveType && /^(slow-2g|2g|3g)$/.test(conn.effectiveType)) return false;
+        return true;
+      };
 
-    const startPlayback = () => {
-      if (started) return;
-      started = true;
-      setState('loading');
-
-      video.controls = true;
-      video.src = sd;
-      video.load();
-
-      video.addEventListener('canplay', () => {
-        setState('playing');
-        video.play().catch(() => {
-          // 自动播放被拦：留控件让用户手动点
-          setState('paused');
-        });
-        // 起播顺畅 2.5 秒后再预取 1080p，避免和首帧缓冲抢带宽
-        if (hasHd) upgradeTimer = window.setTimeout(prefetchHd, 2500);
-      }, { once: true });
-    };
-
-    const reset = () => {
-      window.clearTimeout(upgradeTimer);
-      window.clearTimeout(spinnerTimer);
-      started = false;
-      upgraded = false;
-      hdFetching = false;
-      if (hdBlob) { URL.revokeObjectURL(hdBlob); hdBlob = ''; }
-      video.removeAttribute('src');
-      video.load();
-      setLabel('MASTER · 720p · H.264');
-      setState('idle');
-    };
-
-    // 缓冲中显示 spinner（防抖 200ms，避免瞬时卡顿导致转圈闪烁）
-    video.addEventListener('waiting', () => {
-      if (!started) return;
-      window.clearTimeout(spinnerTimer);
-      spinnerTimer = window.setTimeout(() => setState('buffering'), 200);
-    });
-    video.addEventListener('playing', () => {
-      window.clearTimeout(spinnerTimer);
-      if (started) setState('playing');
-    });
-
-    // 出错：720p 挂了先试 1080p，都挂了才报错
-    video.addEventListener('error', () => {
-      if (upgraded) {
-        // 已经是 1080p 出的错，回退 720p
-        upgraded = false;
-        swapTo(sd);
-        setLabel('MASTER · 720p · H.264');
-        return;
-      }
-      if (hasHd && video.src !== hd) {
+      const tryUpgrade = () => {
+        // failed 必须先判：报错后仍在飞的预取请求会在这里把播放器
+        // 重新拉回换源循环，等于给死循环留了后门。
+        if (failed || upgraded || !hasHd || !hdBlob) return;
         upgraded = true;
-        swapTo(hd);
-        return;
-      }
-      setState('error');
-    });
+        swapTo(hdBlob);
+        setLabel('MASTER · 1080p · H.264');
+      };
 
-    btn.addEventListener('click', startPlayback);
-    retry?.addEventListener('click', () => {
-      reset();
-      startPlayback();
+      // 1080p 先整段预取成 blob，再切源。
+      // 直接换 src 会触发 waiting 事件 → 画面卡住转圈（实测点击后 2.5s 正卡在这里）。
+      // blob 在内存里，换源时不需要等网络，切换几乎无感。
+      const prefetchHd = () => {
+        if (hdBlob || hdFetching || !hasHd || !canUpgrade()) return;
+        hdFetching = true;
+        fetch(hd)
+          .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+          .then((b) => { hdBlob = URL.createObjectURL(b); tryUpgrade(); })
+          .catch(() => { /* 预取失败就停在 720p，标签保持诚实 */ });
+      };
+
+      const startPlayback = () => {
+        if (started) return;
+        started = true;
+        setState('loading');
+
+        video.controls = true;
+        video.src = sd;
+        video.load();
+
+        video.addEventListener('canplay', () => {
+          // 已判失败就别再翻回 playing：换源过程中旧源的 canplay 可能迟到，
+          // 会把刚亮起的错误面板盖掉，用户看到的是「又转回播放了但没画面」。
+          if (failed) return;
+          setState('playing');
+          video.play().catch(() => {
+            // 自动播放被拦：留控件让用户手动点
+            setState('paused');
+          });
+          // 起播顺畅 2.5 秒后再预取 1080p，避免和首帧缓冲抢带宽
+          if (hasHd) upgradeTimer = window.setTimeout(prefetchHd, 2500);
+        }, { once: true });
+      };
+
+      const reset = () => {
+        stopTimers();
+        started = false;
+        upgraded = false;
+        hdFetching = false;
+        if (hdBlob) { URL.revokeObjectURL(hdBlob); hdBlob = ''; }
+        // 重试要把错误锁和失败计数一起清掉，否则 error 处理器里的
+        // `if (failed) return` 会让重试后的第一次报错被直接吞掉，永远停在 error。
+        failed = false;
+        failCount = 0;
+        // 不在这里 removeAttribute('src') + load()：清源会补发一个「无 src」的
+        // error 事件，而重试紧接着就设上新 src，那个迟到的 error 会顶着新 src
+        // 被记成一次真实失败，白烧掉一次重试机会。
+        // 交给 startPlayback 重设同一个 src + load() 走完整加载流程即可。
+        video.pause();
+        setLabel('MASTER · 720p · H.264');
+        setState('idle');
+      };
+
+      // 缓冲中显示 spinner（防抖 200ms，避免瞬时卡顿导致转圈闪烁）
+      video.addEventListener('waiting', () => {
+        // failed 也要挡：进 error 后旧源可能再补发 waiting，
+        // 把错误面板重新盖成转圈，用户就永远看不到「加载失败 / 重试」。
+        if (failed || !started) return;
+        window.clearTimeout(spinnerTimer);
+        spinnerTimer = window.setTimeout(() => setState('buffering'), 200);
+      });
+      video.addEventListener('playing', () => {
+        window.clearTimeout(spinnerTimer);
+        if (started && !failed) setState('playing');
+      });
+
+      // 出错：720p 挂了先试 1080p，都挂了才报错。
+      // 必须有次数上限：换源失败会再次触发 error，原实现没有计数，
+      // 720p→1080p→720p… 无限乒乓（实测断掉媒体请求后 8 秒发出 5049 次请求、
+      // ≈630 次/秒，state 永远 loading，错误面板 opacity 恒 0，用户只看到一直转圈）。
+      video.addEventListener('error', () => {
+        if (failed) return;   // 已报错：迟到的 error 不再重新点燃重试链
+        // 没有 src 的 error 不是真实加载失败（重置流程的副产物），直接忽略
+        if (!video.getAttribute('src')) return;
+        if (failCount >= MAX_FAILS) {
+          failed = true;
+          stopTimers();
+          setState('error');
+          return;
+        }
+        failCount += 1;
+        stopTimers();
+
+        // src 属性返回的是绝对 URL，getAttribute 才拿得到原始相对路径
+        if (!upgraded && hasHd && video.getAttribute('src') !== hd) {
+          // 720p 挂了，先试 1080p
+          upgraded = true;
+          swapTo(hd);
+          return;
+        }
+        if (upgraded) {
+          // 1080p 也挂了，回退 720p 再给一次机会
+          upgraded = false;
+          swapTo(sd);
+          setLabel('MASTER · 720p · H.264');
+          return;
+        }
+        // 没有第二档可换：直接进错误态，别拿同一个 URL 反复试
+        failed = true;
+        setState('error');
+      });
+
+      btn.addEventListener('click', startPlayback);
+      retry?.addEventListener('click', () => {
+        reset();
+        startPlayback();
+      });
     });
-  });
+  };
+
+  initPlayer();
+  document.addEventListener('astro:page-load', initPlayer);
 </script>

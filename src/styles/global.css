@@ -11,7 +11,12 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('/fonts/noto-serif-sc-subset.woff2') format('woff2');
+  /* 字体路径必须带 base 前缀：GitHub Pages 项目站挂在 /<repo>/ 下，
+     写死 '/fonts/...' 会指向域名根、404，标题会退化成系统宋体。
+     CSS 里不能用 JS 变量，所以用相对路径 —— 这个 CSS 构建后落在
+     /_astro/xxx.css，而字体在 /fonts/ 下，两者同级于 base，
+     所以 '../fonts/...' 能正确解析到 /<repo>/fonts/... */
+  src: url('../fonts/noto-serif-sc-subset.woff2') format('woff2');
   unicode-range: U+3000-303F, U+4E00-9FFF, U+FF00-FFEF, U+0020-007E;
 }
 
@@ -99,6 +104,15 @@ ul, ol { list-style: none; }
 
 /* 内容层浮于背景 canvas 之上 */
 .section, .hero, .foot { position: relative; z-index: 1; }
+
+/* 页面主容器也必须抬到背景之上。
+   原因：.bg-grid / .bg-fade / .bg-cursor 都是 position:fixed 且 z-index:0，
+   它们会创建层叠上下文；而 <main> 默认是 position:static（不创建层叠上下文）。
+   按 CSS 层叠规则，定位元素绘制在非定位内容之上 —— 所以网格线会直接压在
+   正文文字上（实测 about 页文字被格线穿过、「宣传片」标签被压白）。
+   首页此前没暴露这个问题，是因为它的内容都包在 .section / .hero 里（已加
+   z-index:1），而 about / 详情页 / showreel 的正文直接在 <main> 下。 */
+main { position: relative; z-index: 1; }
 
 /* ============================================================
    3. 排版原语
@@ -192,15 +206,55 @@ hr, .rule {
     linear-gradient(to right, var(--paper) 0%, transparent 10%, transparent 90%, var(--paper) 100%);
 }
 
+/* 网格 = 跟随光标的取景器，不是常显的坐标纸。
+   历史：commit 4b1257e 删掉了全屏 canvas，却把这条整屏网格留下了 ——
+   于是首屏变成方格纸，正好是上一段注释明确反对的效果（实测 opacity:1、
+   background-size:32px 铺满全屏，与 WX 底纹叠加后读成方格纸）。
+
+   现在改回设计意图：光标不在时整层不可见；光标附近显形，边缘化进纸面。
+   实现上刻意避开 mask-image —— mask 会让 GPU 每帧重光栅化整屏（上面的
+   .bg-fade 注释已经踩过这个坑）。这里改用「小尺寸元素 + 径向渐变盖纸色」：
+   渐变是合成层上的普通绘制，代价恒定，且不随视口面积增长。
+
+   尺寸取 560px（比 .bg-cursor 的 520px 略大），让网格比光晕多露出一圈，
+   两层叠起来才像「一个取景器」而不是两块同尺寸贴片。 */
 .bg-grid {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 560px;
+  height: 560px;
   z-index: 0;
   pointer-events: none;
   background-image:
     linear-gradient(to right, rgba(57, 100, 254, 0.13) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(57, 100, 254, 0.13) 1px, transparent 1px);
   background-size: 32px 32px;
+  opacity: 0;
+  transition: opacity 400ms ease;
+  /* 定位完全交给 JS 的 transform（translate3d 到「光标 - 半径」）。
+     这里刻意不写 margin 负偏移 —— 写了会和 JS 的偏移叠加，
+     实测双重偏移让网格中心比光标偏了整整 280px。 */
+  will-change: transform, background-position;
+}
+
+.bg-grid.is-live {
+  opacity: 1;
+}
+
+/* 边缘软化：中心透明（网格最清楚），向外淡到纸色（网格消失）。
+   因为 .bg-grid 在 z-index:0、内容在 z-index:1，这层纸色只吃掉网格，压不到内容。 */
+.bg-grid::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 0%,
+    transparent 34%,
+    var(--paper) 70%,
+    var(--paper) 100%
+  );
 }
 
 /* 光标高亮层：只是一个跟随指针的圆形渐变，transform 驱动，不重绘 */
@@ -226,55 +280,36 @@ hr, .rule {
 
 .bg-cursor.is-live { opacity: 1; }
 
-/* 首屏四角的取景标记（极淡） */
-.frame-marks {
-  position: absolute;
-  inset: clamp(4.5rem, 8vh, 6rem) clamp(1rem, 4vw, 3rem) clamp(2rem, 5vh, 3.5rem);
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.5;
+/* 海报加载失败：露出「素材缺失」而不是一块空白。
+   index.astro 的 initPosterFallback 早就在加 .is-missing 类，但全站一直没有
+   这个类的样式 —— 兜底代码等于没写（实测 background-image:none、::after:none）。
+   这里给一个低调但明确的缺失态：纸色底 + 居中说明，保持版面尺寸不塌。 */
+.work__media.is-missing {
+  background: var(--paper-3);
 }
 
-.frame-marks span {
+.work__media.is-missing::after {
+  content: '素材缺失';
   position: absolute;
-  width: 18px;
-  height: 18px;
-  border-color: rgba(15, 20, 32, 0.16);
-  border-style: solid;
-  border-width: 0;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--f-mono);
+  font-size: var(--t-micro);
+  letter-spacing: 0.08em;
+  color: var(--muted);
 }
 
-.frame-marks span:nth-child(1) { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
-.frame-marks span:nth-child(2) { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
-.frame-marks span:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
-.frame-marks span:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+/* 首屏四角的取景标记（极淡）——
+   本轮删除：.frame-marks 在 src 里 0 处使用（构建产物 0 次），是早期版本残留。 */
 
 /* ============================================================
-   6. 入场与页面切换
+   6. 页面切换
    ============================================================ */
-/* 唯一的一次编排入场：hero 标题逐行从遮罩后升起。
-   其余内容不做滚动淡入 —— 滚动触发式淡入（triggered）与苹果的滚动驱动（scrubbed）
-   是两种东西：前者滚过去播一次、滚回来不倒放，且让页面永远不安静。 */
-/* 首屏标题入场：纯 CSS 动画，不依赖 JS 添加 class */
-.hero__line {
-  opacity: 0;
-  animation: hero-line-in 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  transform: translateY(0.6em);
-  transition:
-    opacity var(--dur-3) var(--ease-out-expo),
-    transform var(--dur-4) var(--ease-out-expo);
-  transition-delay: var(--d, 0ms);
-}
-.hero__line.is-in { opacity: 1; transform: none; }
-
-@keyframes hero-line-in {
-  to { opacity: 1; transform: none; }
-}
-.hero__line--indent { transition-delay: 110ms; }
-
-@media (prefers-reduced-motion: reduce) {
-  .hero__line { opacity: 1; transform: none; transition: none; }
-}
+/* 首屏标题入场（.hero__line / .hero-enter / .frame-marks）已于本轮删除：
+   这三套选择器在 src 里 0 处使用，构建产物 HTML 里出现 0 次 ——
+   首屏标题现在由 Hero.astro 自己的 .hero__title 直接渲染，不做逐行遮罩升起。
+   留着它们会让「入场系统」看起来比实际更复杂，也会误导后续改动去调一堆死选择器。 */
 
 /* 跨文档 View Transitions */
 @view-transition { navigation: auto; }
@@ -331,7 +366,6 @@ button:active {
 .hero__play:active,
 .back:active,
 .pager__index:active,
-.lightbox__close:active,
 .work__cue:active,
 .player__retry:active {
   transform: scale(0.95);
@@ -342,16 +376,21 @@ button:active {
 a:not([class]):active,
 .nav__link:active,
 .foot__mail:active,
-.hero__scroll:active,
 .pager__item:active {
   color: var(--blue);
   opacity: 0.7;
 }
 
-/* 导航按下：下划线立即出现 */
-.nav__link:active::after {
-  transform: scaleX(1);
-  transition-duration: 50ms;
+/* 导航按下：下划线立即出现 ——
+   本轮删除：.nav__link::after 在 Nav.astro 和 global.css 里都只有 transition，
+   没有 content / 尺寸 / 背景，这条下划线从来没存在过。留着这条 :active 规则
+   等于给一个不存在的伪元素写动画。 */
+
+/* 作品卡：锚点跳转（详情页「返回」落到这一张）时留出导航高度的余量。
+   实测没这条时卡片顶部落在 44px、导航底部 72px —— 卡片上沿被毛玻璃压住 28px，
+   标题和画面顶部被吃掉一截。--nav-h 是 72px，再加 1rem 呼吸。 */
+.work {
+  scroll-margin-top: calc(var(--nav-h) + 1rem);
 }
 
 /* 作品卡按下：画面压暗 + 收缩 + 标题变蓝 */
@@ -438,7 +477,6 @@ a:not([class]):active,
   .pager__index,
   .player__retry,
   .hero__play,
-  .hero__scroll,
   .about__contact a {
     min-height: 44px;
     display: inline-flex;
@@ -483,7 +521,10 @@ a:not([class]):active,
   transform-origin: left;
   transform: scaleX(var(--progress, 0));
   background: linear-gradient(to right, var(--blue), var(--blue-soft));
-  z-index: 60;
+  /* 必须高于 .nav（z-index:100）：导航是 72px 高、滚动后 0.82 不透明毛玻璃，
+     进度条压在 top:0 的 2px 里，z-index 只要低于导航就整条被盖住 ——
+     实测 elementFromPoint(700, 1) 返回的是 nav，这条进度条此前从没显示过。 */
+  z-index: 110;
   pointer-events: none;
 }
 
@@ -500,9 +541,18 @@ h1, h2, h3, .hero__title, .chapter__title, .work__title {
   min-width: 0;
 }
 
+/* 片名不许出现孤字。
+   「曾侯乙编钟 · 不是吊在木头上的」17 字在 610px 宽的卡里折成两行，
+   最后一行只剩一个「的」—— 中文排版里这是明确的丑陋（孤字/寡行）。
+   text-wrap: balance 让两行长度接近，把「的」拉回第一行。
+   只给片名用：正文用 balance 会让长段落行宽忽长忽短，反而难读。 */
+.work__title {
+  text-wrap: balance;
+}
+
 /* 断行：balance 只给短标题，正文用 pretty */
 h1, h2, .hero__title, .chapter__title { text-wrap: balance; }
-p, li, .work__summary, .hero__lede, .prose__p { text-wrap: pretty; }
+p, li, .work__summary, .prose__p { text-wrap: pretty; }
 
 /* 中西文混排与标点挤压（clreq） */
 :lang(zh) {
@@ -510,17 +560,17 @@ p, li, .work__summary, .hero__lede, .prose__p { text-wrap: pretty; }
   line-break: strict;
 }
 
-.prose__p, .about__p, .hero__lede, .work__summary {
+.prose__p, .about__p, .work__summary {
   text-spacing-trim: normal;
 }
 
 /* 数字：等宽只给需要竖向对齐的地方，正文用比例数字 */
-.work__dur, .hero__stat dt, .foot__stat, time {
+.work__dur, .foot__stat, time {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
 
-p, li, .work__summary, .prose__p, .about__p, .hero__lede {
+p, li, .work__summary, .prose__p, .about__p {
   font-variant-numeric: proportional-nums;
 }
 
@@ -557,8 +607,8 @@ body {
   text-box-edge: cap alphabetic;
 }
 
-/* 光学边距：让首字与栏边视觉对齐 */
-.hero__lede { margin-inline-start: -0.04em; }
+/* 光学边距：让首字与栏边视觉对齐 ——
+   .hero__lede 本轮删除（0 处使用，Hero 里没有这个元素）。 */
 
 /* ============================================================
    动效系统
@@ -585,106 +635,19 @@ body {
   transform: none;
 }
 
-/* 入场变体：从左/右/缩放 */
-.reveal--left {
-  transform: translateX(calc(var(--shift-xl) * -1));
-}
-.reveal--right {
-  transform: translateX(var(--shift-xl));
-}
-.reveal--scale {
-  transform: scale(0.96);
-  transform-origin: center bottom;
-}
-.reveal--fade {
-  transform: none;
-}
-
-/* ---------- 首屏：分层入场序列 ---------- */
-.hero-enter > * {
-  opacity: 0;
-  transform: translateY(var(--shift-m));
-  animation: hero-in var(--dur-6) var(--ease-enter) forwards;
-}
-
-.hero-enter > *:nth-child(1) { animation-delay: 80ms; }
-.hero-enter > *:nth-child(2) { animation-delay: 180ms; }
-.hero-enter > *:nth-child(3) { animation-delay: 300ms; }
-.hero-enter > *:nth-child(4) { animation-delay: 420ms; }
-.hero-enter > *:nth-child(5) { animation-delay: 540ms; }
-
-@keyframes hero-in {
-  to { opacity: 1; transform: none; }
-}
+/* 入场变体（reveal--left / --right / --scale / --fade）本轮删除：
+   源码与构建产物里 0 处使用。留着的唯一效果是让人误以为存在四套入场语言，
+   实际全站只用 .reveal 一种。 */
 
 /* ---------- 滚动驱动：视差与进度 ---------- */
-/* --p 由 JS 写入（0..1），元素用它驱动 transform */
-.scrub {
-  transform: translateY(calc(var(--p, 0) * var(--scrub-range, -40px)));
-}
-
-.scrub-scale {
-  transform: scale(calc(1 + var(--p, 0) * 0.04));
-}
-
-.scrub-fade {
-  opacity: calc(1 - var(--p, 0) * 0.6);
-}
+/* --p 由 JS 写入（0..1），元素用它驱动 transform。
+   注意：.scrub / .scrub-scale / .scrub-fade 三个类已删除（0 处使用）；
+   真正在用的是 .hero__visual 直接读 --p（见文件末尾「组件级动效补充」）。 */
 
 /* ---------- 交互：hover 微反馈 ---------- */
-@media (hover: hover) and (pointer: fine) {
-  /* 卡片：抬起 + 阴影加深（苹果式，幅度极小） */
-  .lift {
-    transition:
-      transform var(--dur-3) var(--ease-soft),
-      box-shadow var(--dur-3) var(--ease-soft);
-  }
-
-  .lift:hover {
-    transform: translateY(calc(var(--shift-xs) * -1));
-  }
-
-  /* 链接：下划线从左展开 */
-  .underline {
-    position: relative;
-  }
-
-  .underline::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -3px;
-    width: 100%;
-    height: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--dur-3) var(--ease-soft);
-  }
-
-  .underline:hover::after {
-    transform: scaleX(1);
-  }
-
-  /* 箭头：跟随 hover 右移 */
-  .arrow-move {
-    transition: transform var(--dur-2) var(--ease-soft);
-  }
-
-  .arrow-move:hover {
-    transform: translateX(var(--shift-xs));
-  }
-}
-
-/* ---------- 点击：瞬时反馈（140ms 内必须完成） ---------- */
-.pressable {
-  transition: transform var(--dur-1) var(--ease-soft);
-}
-
-.pressable:active {
-  transform: scale(0.98);
-  transition-duration: 80ms;
-}
+/* .lift / .underline / .arrow-move / .pressable 本轮删除：
+   四个都是「通用工具类」，但全站 0 处使用 —— 各组件都写了自己的 hover 规则
+   （Nav / WorkCard / Hero / Footer 各有各的），这些工具类从来没被挂上去过。 */
 
 /* ---------- 焦点：即时，不做动画 ---------- */
 :focus-visible {
@@ -695,40 +658,10 @@ body {
 
 /* ---------- 降级：减少动效 ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .reveal,
-  .reveal--left,
-  .reveal--right,
-  .reveal--scale {
+  .reveal {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
-  }
-
-  .hero-enter > * {
-    opacity: 1 !important;
-    transform: none !important;
-    animation: none !important;
-    animation-delay: 0ms !important;
-  }
-
-  /* 兜底：任何 opacity:0 的入场元素在降级模式下都可见 */
-  .reveal,
-  .hero-enter > *,
-  [data-scrub] {
-    opacity: 1 !important;
-  }
-
-  .scrub,
-  .scrub-scale,
-  .scrub-fade {
-    transform: none !important;
-    opacity: 1 !important;
-  }
-
-  .lift:hover,
-  .pressable:active,
-  .arrow-move:hover {
-    transform: none !important;
   }
 
   *,
@@ -747,11 +680,6 @@ body {
 /* --- Hero 主视觉：随滚动轻微上移（视差） --- */
 .hero__visual {
   transform: translateY(calc(var(--p, 0) * -40px));
-}
-
-/* --- Hero 滚动提示：呼吸 --- */
-.hero__scroll {
-  transition: color var(--dur-2) var(--ease-soft);
 }
 
 /* --- AE 卡片：hover 时画面推近 + 圆角不变 --- */
@@ -820,10 +748,6 @@ body {
     transform: none;
   }
 
-  .lift:hover {
-    transform: none;
-  }
-
   /* 3. 滚动惯性 */
   html {
     -webkit-overflow-scrolling: touch;
@@ -833,11 +757,6 @@ body {
   .work__summary {
     font-size: 0.9375rem;
     line-height: 1.65;
-  }
-
-  .hero__lede {
-    font-size: 1rem;
-    line-height: 1.7;
   }
 }
 

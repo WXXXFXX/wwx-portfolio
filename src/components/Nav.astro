@@ -1,12 +1,14 @@
 ---
+// GitHub Pages 项目站部署在 /<repo>/ 子路径下，站内绝对路径必须带 base 前缀。
+const BASE = import.meta.env.BASE_URL;
 interface Props { current?: string; dark?: boolean }
 const { current = '', dark = false } = Astro.props;
 
 const links = [
-  { href: '/showreel', label: 'Showreel', en: 'REEL', key: 'REEL' },
-  { href: '/#works', label: '作品', en: 'WORK', key: 'WORK' },
-  { href: '/about', label: '关于', en: 'ABOUT', key: 'ABOUT' },
-  { href: '/#contact', label: '联系', en: 'CONTACT', key: 'CONTACT' },
+  { href: `${BASE}/showreel`, label: 'Showreel', en: 'REEL', key: 'REEL' },
+  { href: `${BASE}/#works`, label: '作品', en: 'WORK', key: 'WORK' },
+  { href: `${BASE}/about`, label: '关于', en: 'ABOUT', key: 'ABOUT' },
+  { href: `${BASE}/#contact`, label: '联系', en: 'CONTACT', key: 'CONTACT' },
 ];
 ---
 
@@ -15,7 +17,7 @@ const links = [
      当前页用 aria-current + 字重 + 颜色三件套标记 -->
 <header class:list={['nav', { 'nav--dark': dark }]} data-nav>
   <div class="nav__inner">
-    <a href="/" class="nav__mark" aria-label="WWX 首页">
+    <a href={`${BASE}/`} class="nav__mark" aria-label="WWX 首页">
       <span class="nav__mark-text">WWX</span>
       <span class="nav__mark-rule" aria-hidden="true"></span>
       <span class="nav__mark-sub">剪辑 / 后期</span>
@@ -172,7 +174,11 @@ const links = [
 
   .nav__link-en {
     font-family: var(--f-mono);
-    font-size: 0.6875rem;
+    /* 原值 0.6875rem = 11px，低于 tokens.css 写死的「12px 硬下限」。
+       该文件注释明说「之前有 8 处组件用 0.5625/0.625/0.6875rem 绕过这条下限，
+       现已全部收回到 --t-micro」—— 这里是唯一漏改的一处。
+       11px + 0.04em 宽字距在 Retina 上会把 REEL/WORK 读成一排散点。 */
+    font-size: var(--t-micro);
     letter-spacing: 0.04em;
     opacity: 0.55;
     transition: opacity 160ms ease;
@@ -208,28 +214,68 @@ const links = [
     .nav__link-en { display: none; }
     .nav__link { padding-inline: 0.6rem; font-size: 0.875rem; }
   }
+
+  /* 中文标签禁止逐字换行。
+     移动端实测：390px 下「作品」两个字被挤成上下两行（单字宽 45px、
+     整块高 49px），360px 下导航直接溢出 9px（scrollWidth 369 > 360）。
+     中文没有词间空格，浏览器默认允许任意字间断行 —— 必须显式 nowrap。 */
+  .nav__link-zh {
+    white-space: nowrap;
+  }
+
+  /* 更窄的屏（≤400px）：压缩左右留白，让四个入口 + 标识仍能排成一行。
+     导航是固定 60px 高的单行，宁可挤一点也不能换行 —— 换行会把 60px
+     撑成两行高度，压住下面的首屏内容。 */
+  @media (max-width: 400px) {
+    .nav__link { padding-inline: 0.4rem; }
+    .nav__inner { gap: var(--s-2); }
+    .nav__mark { gap: 0.5rem; }
+  }
+
+  /* 超窄屏（≤340px，如 iPhone SE 一代 320px）：仍会溢出约 23px。
+     这里把标识的装饰横线藏起来，并进一步收紧链接内边距 ——
+     四个中文入口是导航的核心，装饰件可以让位。 */
+  @media (max-width: 340px) {
+    .nav__mark-rule { display: none; }
+    .nav__link { padding-inline: 0.3rem; font-size: 0.8125rem; }
+    .nav__inner { gap: 0.5rem; }
+  }
 </style>
 
 <script>
   // 滚动后切换毛玻璃实底（Linear / Vercel 的 data-scrolled 模式）
-  const initNav = () => {
-    const nav = document.querySelector('[data-nav]');
-    if (!nav || (nav as any).__bound) return;
-    (nav as any).__bound = true;
+  //
+  // P1-11 监听器泄漏：ClientRouter 页内导航只替换 DOM 元素、保留 window。
+  // 旧写法把 __bound 挂在 header 元素上挡重入 —— 标记随旧元素一起被换掉，
+  // 新元素没有标记于是又 addEventListener 一次，而挂在 window 上的旧监听器
+  // 永不释放（实测：初始 4 个 scroll 监听器，两轮导航后 16 个，持续累积）。
+  // 现在改成模块级单例：window 监听器全页只注册一次，回调里每次现查当前元素。
+  // 元素引用不能闭包保存 —— 导航后旧 header 是脱管节点，改它没有任何视觉效果。
+  let navBound = false;
+  let navRaf = 0;
 
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      nav.classList.toggle('is-scrolled', window.scrollY > 8);
-    };
-    window.addEventListener('scroll', () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    }, { passive: true });
+  const updateNav = () => {
+    navRaf = 0;
+    const nav = document.querySelector('[data-nav]') as HTMLElement | null;
+    if (!nav) return;
+    nav.classList.toggle('is-scrolled', window.scrollY > 8);
+  };
+
+  const initNav = () => {
+    // 页面没渲染导航就什么都不做；存在才补一次即时状态
+    if (!document.querySelector('[data-nav]')) return;
+
+    if (!navBound) {
+      navBound = true;
+      window.addEventListener('scroll', () => {
+        if (!navRaf) navRaf = requestAnimationFrame(updateNav);
+      }, { passive: true });
+    }
 
     // ClientRouter 导航后可能已在页面中部，必须立即应用一次
-    update();
+    updateNav();
     // 锚点滚动是异步的，延迟再校准
-    requestAnimationFrame(() => requestAnimationFrame(update));
+    requestAnimationFrame(() => requestAnimationFrame(updateNav));
   };
 
   initNav();

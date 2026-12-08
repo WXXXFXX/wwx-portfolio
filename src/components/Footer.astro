@@ -8,7 +8,7 @@ import { works } from '../data/works';
       <div class="foot__lead">
         <p class="foot__eyebrow mono">CONTACT</p>
         <h2 class="foot__title cjk-display">WWX</h2>
-        <p class="foot__desc">剪辑 / 后期 · 中国 · 2026</p>
+        <p class="foot__desc">剪辑 / 后期 · 中国 · 2027 届</p>
         <a class="foot__mail" href="mailto:2284903306@qq.com">
           <span>2284903306@qq.com</span>
           <span class="foot__mail-arrow" aria-hidden="true">↗</span>
@@ -96,7 +96,10 @@ import { works } from '../data/works';
 
   .foot__cols {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    /* P1-8：这里只有 2 个 .foot__col（作品 / 状态），原来写 repeat(3, 1fr)
+       会留一条永久空轨道（实测 148.4×3 的轨道只有 2 个子元素，右侧整列空白）。
+       列数必须跟子元素数一致，否则对齐到右边缘的那一列会凭空多出一格。 */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-3);
   }
 

@@ -1,10 +1,12 @@
 ---
+// GitHub Pages 项目站部署在 /<repo>/ 子路径下，站内绝对路径必须带 base 前缀。
+const BASE = import.meta.env.BASE_URL;
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
 import WorkCard from '../components/WorkCard.astro';
 import Footer from '../components/Footer.astro';
-import { works, aeWorks, tc } from '../data/works';
+import { works, aeWorks, humanDuration } from '../data/works';
 
 ---
 
@@ -43,12 +45,15 @@ import { works, aeWorks, tc } from '../data/works';
         </div>
 
         <div class="ae__grid">
-          {aeWorks.map((ae) => (
-            <figure class="ae__item reveal">
+          <!-- 必须把 map 的 index 注入 --d：之前 4 个 .ae__item 都有 reveal 类却没有 --d，
+               .reveal 的 transition-delay 取 var(--d, 0ms) → 4 个同时淡入，交错是假的。
+               步长取 80ms（global.css 动效系统规定 60–80ms，小于 60 看不出节奏）。 -->
+          {aeWorks.map((ae, i) => (
+            <figure class="ae__item reveal" style={`--d: ${i * 80}ms`}>
               <div class="ae__frame" data-ae>
                 <video
-                  poster={`/media/${ae.slug}-poster.webp`}
-                  data-src={`/media/${ae.slug}-720.mp4`}
+                  poster={`${BASE}/media/${ae.slug}-poster.webp`}
+                  data-src={`${BASE}/media/${ae.slug}-720.mp4`}
                   muted
                   loop
                   playsinline
@@ -64,7 +69,7 @@ import { works, aeWorks, tc } from '../data/works';
               <figcaption class="ae__cap">
                 <span class="ae__row">
                   <span class="ae__title">{ae.title}</span>
-                  <span class="ae__dur mono">{tc(ae.duration)}</span>
+                  <span class="ae__dur mono">{humanDuration(ae.duration)}</span>
                 </span>
                 <span class="ae__desc">{ae.desc.zh}</span>
               </figcaption>
@@ -85,6 +90,10 @@ import { works, aeWorks, tc } from '../data/works';
         </div>
 
         <div class="skills__grid">
+          <!-- 四个 .skills__col 都要有 reveal：之前只有第一列带 reveal，后三列只有 --d
+               却没有 .reveal，而 .reveal 是唯一给它们 opacity:0 + 过渡的规则，
+               所以后三列永远停在 opacity:1、根本不参与入场（源码里 reveal 只命中 1 个）。
+               现在四列各自保留 0/80/160/240ms 的 --d，交错才真正生效。 -->
           <div class="skills__col reveal">
             <p class="micro">剪辑</p>
             <ul class="skills__list">
@@ -93,7 +102,7 @@ import { works, aeWorks, tc } from '../data/works';
               <li>Final Cut Pro</li>
             </ul>
           </div>
-          <div class="skills__col" style="--d:80ms">
+          <div class="skills__col reveal" style="--d:80ms">
             <p class="micro">动效</p>
             <ul class="skills__list">
               <li>After Effects</li>
@@ -101,15 +110,15 @@ import { works, aeWorks, tc } from '../data/works';
               <li>AI 生成素材整合</li>
             </ul>
           </div>
-          <div class="skills__col" style="--d:160ms">
+          <div class="skills__col reveal" style="--d:160ms">
             <p class="micro">声音</p>
             <ul class="skills__list">
-              <li>Audition</li>
               <li>声音设计 / 混音</li>
               <li>配乐节奏对位</li>
+              <li>同期声处理</li>
             </ul>
           </div>
-          <div class="skills__col" style="--d:240ms">
+          <div class="skills__col reveal" style="--d:240ms">
             <p class="micro">拍摄</p>
             <ul class="skills__list">
               <li>航拍 / 稳定器</li>
@@ -298,8 +307,54 @@ import { works, aeWorks, tc } from '../data/works';
     align-items: start;
   }
 
+  /* 7 部作品按 2 列排 = 3 整行 + 1 张孤立在左半边，右侧留下 654px 死白
+     （实测 lastCardRight 698、grid 右边界 1352）。
+     让最后一张跨满两列：收尾作品得到最大展示面，版面也收得干净。
+     用 :last-child 而不是给第 7 个加类 —— 作品数量变了这条规则依然成立。
+
+     注意必须用 :global()：.work 是 WorkCard.astro 渲染的，带的是它自己的
+     data-astro-cid，而这段样式在 index.astro 里、会被加上 index 的 cid。
+     不写 :global 的话编译出来是 `.works__grid[cid]>[.work][cid]`，两边 cid
+     不同，规则永远不命中（实测确认过）。 */
+  .works__grid > :global(.work:last-child:nth-child(odd)) {
+    grid-column: 1 / -1;
+  }
+
+  /* 跨列卡不能真的变成 1264px 宽的巨幅（实测 media 1264×711），
+     那样它比上面 610px 的卡大一倍，节奏断裂、像放错了尺寸。
+     跨列只是为了「收住版面」，不是为了让这张卡变大 ——
+     所以容器跨满两列、里面的媒体框保持和普通卡同宽并居中。
+     这样它读起来是「一个居中的收尾作品」，而不是「一张失控的大图」。
+
+     选择器必须整段包 :global()：.work__media 在 WorkCard.astro 里渲染、
+     带的是 WorkCard 的 cid。只在 .work 上写 :global 不够 —— Astro 仍会给
+     后代选择器追加 index 的 cid，规则照样不命中（实测 media 仍是 1264px）。
+
+     只收媒体框，不收文字区：文字区收窄后「曾侯乙编钟 · 不是吊在木头上的」
+     会折成两行并掉出孤字（实测）。标题需要完整宽度才排得下。 */
+  :global(.works__grid > .work:last-child:nth-child(odd) .work__media) {
+    max-width: calc(50% - clamp(1.5rem, 3vw, 3rem) / 2);
+    margin-inline: auto;
+  }
+
+  /* 文字区跟随媒体框居中，但宽度放到版心的 78%（约 985px）：
+     既和居中的图形成视觉轴心，又给 17 字的长标题留足一行空间。 */
+  :global(.works__grid > .work:last-child:nth-child(odd) .work__caption) {
+    max-width: 78%;
+    margin-inline: auto;
+  }
+
   @media (max-width: 760px) {
     .works__grid { grid-template-columns: 1fr; }
+    /* 单列时不需要跨列规则 */
+    .works__grid > :global(.work:last-child:nth-child(odd)) { grid-column: auto; }
+    /* 关键：单列时也必须把上面那条「收窄到半宽」的 max-width 一起复位。
+       只重置 grid-column 不够 —— 实测移动端末张卡宽 350px、图只有 163px，
+       缩成半宽的缩略图，明显是漏改。 */
+    :global(.works__grid > .work:last-child:nth-child(odd) .work__media),
+    :global(.works__grid > .work:last-child:nth-child(odd) .work__caption) {
+      max-width: none;
+    }
   }
 
 
@@ -405,5 +460,22 @@ import { works, aeWorks, tc } from '../data/works';
     font-size: var(--t-meta);
     color: var(--body);
     line-height: 1.6;
+  }
+
+  /* 四列入场用 keyframes，而不是让 .reveal 的 transition 自己生效：
+     global.css 里 .skills__col 有一条自己的 `transition: transform …`（给 hover 左移用），
+     与 .reveal 同特异性（都是 0,1,0）且在该文件里更靠后，整条简写会把 .reveal 的过渡列表
+     覆盖成只剩 transform，连 transition-delay 都被重置成 0 —— 只给四列加 reveal 类的话，
+     opacity 根本没有过渡，四列会在同一帧同时出现，--d 依然是死值（这正是本轮要修的 bug）。
+     animation 与 transition 是两套独立机制，互不覆盖：入场走动画，
+     hover 左移仍走 global.css 那条 240ms 的 transform 过渡，手感一分不变。
+     fill 只用 backwards（不用 both）：动画结束后不再接管 transform，
+     否则 hover 的 translateX 会被动画末帧的 transform 永久压住。 */
+  .skills__grid .skills__col.reveal.is-in {
+    animation: skills-col-in var(--dur-5) var(--ease-enter) var(--d, 0ms) backwards;
+  }
+
+  @keyframes skills-col-in {
+    from { opacity: 0; transform: translateY(var(--shift-l)); }
   }
 </style>

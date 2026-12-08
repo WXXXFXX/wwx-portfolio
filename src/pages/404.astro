@@ -1,4 +1,6 @@
 ---
+// GitHub Pages 项目站部署在 /<repo>/ 子路径下，站内绝对路径必须带 base 前缀。
+const BASE = import.meta.env.BASE_URL;
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
@@ -12,7 +14,7 @@ import Footer from '../components/Footer.astro';
       <p class="nf__code mono">404</p>
       <h1 class="nf__title">页面不存在</h1>
       <p class="nf__desc">这个地址没有对应的页面。</p>
-      <a class="nf__back" href="/">← 回到首页</a>
+      <a class="nf__back" href={`${BASE}/`}>← 回到首页</a>
     </div>
   </main>
 

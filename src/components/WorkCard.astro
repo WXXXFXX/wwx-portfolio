@@ -1,28 +1,43 @@
 ---
+// GitHub Pages 项目站部署在 /<repo>/ 子路径下，站内绝对路径必须带 base 前缀。
+const BASE = import.meta.env.BASE_URL;
 import type { Work } from '../data/works';
-import { tc } from '../data/works';
+import { humanDuration } from '../data/works';
 
 interface Props { work: Work; index: number }
 const { work, index } = Astro.props;
-const outTc = tc(work.duration);
+// 作品卡只需要「多长」，不需要帧精度 —— 用人类可读格式。
+// 原来这里显示 tc() 的 00:07:24:15，访客会把它读成「7 分 24 秒」并困惑末尾的 :15。
+const durLabel = humanDuration(work.duration);
 ---
 
+<!-- 交错延迟按序号递增，步长 70ms。上限取 6 而不是 5：本站 7 部作品（index 0–6），
+     Math.min(index, 5) 会让第 6、7 张卡都落在 350ms 上同时入场，
+     改成 Math.min(index, 6) 得到 0/70/…/420ms，7 个值互不相同。 -->
+
+<!-- id 是详情页「返回」的落点。
+     原先详情页的返回写死 /#works —— #works 是整个作品区的顶部，
+     所以从第 5 部片子进去、返回后落在第 1、2 部（实测 scrollY 862，
+     视口里是《咔》和「山不在高」），用户会以为自己点错了。
+     每张卡一个稳定 id 后，返回可以精确落回刚才那一部。
+     id 用 slug 而不是序号：序号是展示用的（#01），slug 才是稳定的身份。 -->
 <article
+  id={`work-${work.slug}`}
   class="work reveal"
-  style={`--i: ${index}; --d: ${Math.min(index, 5) * 70}ms`}
+  style={`--i: ${index}; --d: ${Math.min(index, 6) * 70}ms`}
   data-work
 >
   <a
     class="work__link"
-    href={`/works/${work.slug}`}
+    href={`${BASE}/works/${work.slug}`}
     data-touch-feedback
     aria-label={`${work.title} —— 查看作品`}
   >
     <div class="work__media" data-spotlight>
       <img
         class="work__poster"
-        src={`/media/${work.media}-poster-800.webp`}
-        srcset={`/media/${work.media}-poster-400.webp 400w, /media/${work.media}-poster-800.webp 800w, /media/${work.media}-poster.webp 1600w`}
+        src={`${BASE}/media/${work.media}-poster-800.webp`}
+        srcset={`${BASE}/media/${work.media}-poster-400.webp 400w, ${BASE}/media/${work.media}-poster-800.webp 800w, ${BASE}/media/${work.media}-poster.webp 1600w`}
         sizes="(max-width: 760px) 100vw, (max-width: 1200px) 50vw, 620px"
         alt={`${work.title} 画面`}
         loading="lazy"
@@ -33,7 +48,7 @@ const outTc = tc(work.duration);
       {work.sprite && (
         <div
           class="work__sprite"
-          data-sprite={`/media/${work.media}-sprite.jpg`}
+          data-sprite={`${BASE}/media/${work.media}-sprite.webp`}
           aria-hidden="true"
         ></div>
       )}
@@ -48,7 +63,7 @@ const outTc = tc(work.duration);
       <!-- 第一行：片名（大） + 时长（右） -->
       <div class="work__row">
         <h3 class="work__title">{work.title}</h3>
-        <span class="work__dur mono">{outTc}</span>
+        <span class="work__dur mono">{durLabel}</span>
       </div>
 
       <!-- 第二行：类型（紧跟片名） -->
