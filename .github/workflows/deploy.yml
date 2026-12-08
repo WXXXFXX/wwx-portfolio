@@ -1,0 +1,67 @@
+name: Deploy to GitHub Pages
+
+# 为什么需要这个 workflow：
+# 仓库里放的是 Astro 源码，GitHub Pages 只能托管静态文件，
+# 所以要在云端跑一次 `astro build` 产出 dist/ 再发布。
+#
+# 触发条件：推送到 main 分支，或手动在 Actions 页面点 Run workflow。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 授予发布所需的权限（GitHub Pages 的推荐配置）
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只允许一个部署，新的推送会取消排队中的旧任务
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      # 让 Pages 知道要发布 dist 目录
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
