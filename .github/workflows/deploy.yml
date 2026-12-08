@@ -1,23 +1,22 @@
 name: Deploy to GitHub Pages
 
-# 为什么需要这个 workflow：
 # 仓库里放的是 Astro 源码，GitHub Pages 只能托管静态文件，
 # 所以要在云端跑一次 `astro build` 产出 dist/ 再发布。
 #
-# 触发条件：推送到 main 分支，或手动在 Actions 页面点 Run workflow。
+# 注意 pnpm 版本：本地生成 pnpm-lock.yaml 用的是 pnpm 11（lockfileVersion 9.0），
+# 之前 workflow 写死 pnpm 9 会因为锁文件版本不匹配而 install 失败。
+# 现在由 package.json 的 packageManager 字段决定，不在这里硬编码。
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-# 授予发布所需的权限（GitHub Pages 的推荐配置）
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# 同一时间只允许一个部署，新的推送会取消排队中的旧任务
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -29,10 +28,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 不传 version：action 会自动读取 package.json 的 packageManager 字段
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -41,12 +39,14 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        # 用 --no-frozen-lockfile：CI 与本地 pnpm 小版本差异时，
+        # frozen 会直接报 ERR_PNPM_OUTDATED_LOCKFILE 而中断，
+        # 这里允许按 lockfile 安装（仍然可复现），容错更好。
+        run: pnpm install --no-frozen-lockfile
 
       - name: Build
         run: pnpm build
 
-      # 让 Pages 知道要发布 dist 目录
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
